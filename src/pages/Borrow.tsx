@@ -347,6 +347,7 @@ function Borrow({ userId, isOfficer = false }: { userId: string; isOfficer?: boo
             quantity: qty
           };
         });
+      const submittedCount = selectedCartItems.reduce((sum, item) => sum + item.quantity, 0);
 
       const pDate = new Date(form.pickupDate);
       const rDate = new Date(form.returnDate);
@@ -556,7 +557,12 @@ function Borrow({ userId, isOfficer = false }: { userId: string; isOfficer?: boo
         } catch (liffErr) {
           console.warn('liff.sendMessages 略過:', liffErr);
         }
-        alert(t('borrow.alert.submitSuccess', '裝備租借申請已成功送出！訂單明細已同步發送至您的 LINE 聊天室與幹部群組。'));
+        alert(
+          t('borrow.alert.submitSuccess', {
+            count: submittedCount,
+            defaultValue: `已成功送出 ${submittedCount} 項裝備預約申請！訂單明細已同步發送至您的 LINE 聊天室與幹部群組。`
+          })
+        );
         try {
           liff.closeWindow();
         } catch (e) {

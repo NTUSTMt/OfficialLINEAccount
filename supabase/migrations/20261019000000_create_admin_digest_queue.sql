@@ -44,27 +44,36 @@ CREATE OR REPLACE FUNCTION invoke_admin_digest()
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
+SET search_path = public
 AS $$
 DECLARE
   v_supabase_url text;
-  v_service_role_key text;
+  v_cron_nonce text;
   v_request_id bigint;
 BEGIN
   SELECT value INTO v_supabase_url FROM app_config WHERE key = 'SUPABASE_URL';
-  SELECT value INTO v_service_role_key FROM app_config WHERE key = 'SUPABASE_SERVICE_ROLE_KEY';
 
   IF v_supabase_url IS NULL OR v_supabase_url = '' THEN
     v_supabase_url := 'https://bvyyuobmizfrosbgcqbu.supabase.co';
   END IF;
 
+  v_cron_nonce := gen_random_uuid()::text;
+  INSERT INTO public.app_config (key, value, updated_at)
+  VALUES ('DIGEST_CRON_NONCE', v_cron_nonce, NOW())
+  ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();
+
   IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_net') THEN
     SELECT net.http_post(
       url := v_supabase_url || '/functions/v1/notify-dispatcher',
       headers := jsonb_build_object(
-        'Content-Type', 'application/json',
-        'Authorization', 'Bearer ' || COALESCE(v_service_role_key, '')
+        'Content-Type', 'application/json'
       ),
-      body := '{"action": "dispatch_admin_digest", "source": "pg_cron"}'::jsonb
+      body := jsonb_build_object(
+        'action', 'dispatch_admin_digest',
+        'source', 'pg_cron',
+        'cronNonce', v_cron_nonce
+      ),
+      timeout_milliseconds := 15000
     ) INTO v_request_id;
 
     RAISE NOTICE 'Triggered admin_digest via pg_net (Request ID: %)', v_request_id;

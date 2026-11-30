@@ -1,6 +1,6 @@
 # 國立臺灣科技大學登山社 - 社團官方數位系統 (NTUST Hiking Club Official System)
 
-[![Version](https://img.shields.io/badge/version-v0.1.347-emerald.svg)](package.json)
+[![Version](https://img.shields.io/badge/version-v0.1.349-emerald.svg)](package.json)
 [![React](https://img.shields.io/badge/React-19.2.7-blue.svg)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0.2-blue.svg)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-8.1.1-646CFF.svg)](https://vitejs.dev/)
@@ -13,7 +13,19 @@
 
 ---
 
-## 最新修正 (2026-11-19, v0.1.347)
+## 最新修正 (2026-11-30, v0.1.349)
+
+- **修復幹部群組每兩天彙整通知未發送問題 (`20261019000000_create_admin_digest_queue.sql`, `notify-dispatcher`)**：
+  - 將尚未套用的 `20261019000000_create_admin_digest_queue.sql` Migration 套用至線上 Supabase，建立 `public.admin_notification_digest_queue` 資料表、`invoke_admin_digest()` 函式與 `admin_digest_job` 排程（`0 13 */2 * *`，即台北時間每兩天 21:00），並將 `net.http_post` 的 `timeout_milliseconds` 提高至 `15000` 毫秒以防 Edge Function 冷啟動逾時。
+  - 改用一次性資料庫 Nonce（`DIGEST_CRON_NONCE`）進行 `pg_cron` 與 [notify-dispatcher/index.ts](file:///Users/brianhung/Documents/OfficialLINEAccount/supabase/functions/notify-dispatcher/index.ts) 之間的安全驗證（驗證後立即刪除），免除於 `app_config` 或檔案手動設定 `SUPABASE_SERVICE_ROLE_KEY` 並解決預設金鑰與 Legacy JWT 不一致導致的 `401` 問題；已重新部署 `notify-dispatcher` 並實測 `SELECT invoke_admin_digest();` 回傳 `200 OK`。
+
+## 過往重大修正 (2026-11-20, v0.1.348)
+
+- **修復裝備租借送出成功彈窗未代入 `count` 顯示 `{{count}}` 原字樣 (`Borrow.tsx`)**：
+  - 修正 [src/pages/Borrow.tsx](file:///Users/brianhung/Documents/OfficialLINEAccount/src/pages/Borrow.tsx) 送出預訂單成功後呼叫 `t('borrow.alert.submitSuccess', ...)` 僅傳入預設字串而未傳入插值參數的問題；改於清空表單前統計 `submittedCount`（本次預約裝備總件數），並傳入 `{ count: submittedCount, defaultValue: ... }`，使成功提示正確顯示實際預約件數。
+  - 新增回歸測試 [test/153_borrow_submit_success_i18n_count.test.mjs](file:///Users/brianhung/Documents/OfficialLINEAccount/test/153_borrow_submit_success_i18n_count.test.mjs)，驗證全專案 `src/` 中使用含 `{{var}}` 佔位符的語系鍵值皆無遺漏插值參數。
+
+## 過往重大修正 (2026-11-19, v0.1.347)
 
 - **修復裝備租借 `submit_equipment_loan_rpc` 欄位不存在錯誤 (`20261119_fix_submit_equipment_loan_rpc_price_columns.sql`)**：
   - 新增 Migration `20261119_fix_submit_equipment_loan_rpc_price_columns.sql`（同步對齊 `supabase/schema/04_equipments_and_loans.sql`、`supabase/schema/00_master_schema.sql`、`supabase/fix_equipment_loan_rpc.sql`、`supabase/equipment_loan_rpc.sql` 並已套用至線上 Supabase），重建 `public.submit_equipment_loan_rpc`，徹底移除對已刪除欄位 `member_price_per_day` 與 `non_member_price_per_day` 的誤查詢，全面改以 `price_2day` 與 `price_extra_day` 計費，消除送出預訂單時出現 `column "member_price_per_day" does not exist` 的阻斷錯誤。

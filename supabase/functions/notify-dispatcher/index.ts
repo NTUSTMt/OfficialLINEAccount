@@ -1,5 +1,6 @@
 import {
   getSupabaseAdminClient,
+  getAppConfig,
 } from "../_shared/supabaseClient.ts";
 import {
   verifyLineIdToken,
@@ -2404,7 +2405,19 @@ Deno.serve(async (req: Request) => {
 
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
   const isServiceRole = Boolean(serviceRoleKey && bearerToken && bearerToken === serviceRoleKey);
-  const isPgCron = (action === "dispatch_admin_digest" || payload.source === "pg_cron") && isServiceRole;
+  const cronNonce = typeof payload.cronNonce === "string" ? payload.cronNonce.trim() : "";
+  let isValidCronNonce = false;
+  if (action === "dispatch_admin_digest" && payload.source === "pg_cron" && cronNonce) {
+    const storedNonce = await getAppConfig("DIGEST_CRON_NONCE");
+    if (storedNonce && storedNonce === cronNonce) {
+      isValidCronNonce = true;
+      await getSupabaseAdminClient()
+        .from("app_config")
+        .delete()
+        .eq("key", "DIGEST_CRON_NONCE");
+    }
+  }
+  const isPgCron = (action === "dispatch_admin_digest" || payload.source === "pg_cron") && (isServiceRole || isValidCronNonce);
 
   if (
     !bearerToken &&
