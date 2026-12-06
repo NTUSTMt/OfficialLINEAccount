@@ -1,6 +1,6 @@
 # 國立臺灣科技大學登山社 - 社團官方數位系統 (NTUST Hiking Club Official System)
 
-[![Version](https://img.shields.io/badge/version-v0.1.353-emerald.svg)](package.json)
+[![Version](https://img.shields.io/badge/version-v0.1.354-emerald.svg)](package.json)
 [![React](https://img.shields.io/badge/React-19.2.7-blue.svg)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0.2-blue.svg)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-8.1.1-646CFF.svg)](https://vitejs.dev/)
@@ -13,7 +13,14 @@
 
 ---
 
-## 最新修正 (2026-12-06, v0.1.353)
+## 最新修正 (2026-12-06, v0.1.354)
+
+- **補入核銷幹部實名紀錄與試算表「待繳」狀態正規化 (`AdminFinance.tsx`, `ConfirmPayment.tsx`, `supabaseClient.ts`, `gas_worker.js`)**：
+  - `AdminFinance.tsx` 於載入時透過 `fetchMemberProfileFromSupabase(userId)` 取得實際幹部姓名填入 `confirmedBy` 與 `officerName`。
+  - `ConfirmPayment.tsx` 與 `verifyPaymentByTokenFromSupabase` 於 LIFF 已登入狀態下自動帶入幹部 `displayName`（未登入則維持 `'Email 單鍵核銷'`）。
+  - `src/gas_worker.js` 的 `_normalizePaymentStatus` 補齊攔截 `待繳` 字樣並調整 `待確認 Checking` 優先於 `已繳費 Paid` 判定。
+
+## 過往重大修正 (2026-12-06, v0.1.353)
 
 - **社員手機版「歷史紀錄 (History)」與「心得與登頂 (Achievements / ReflectionWallModal)」重設計合併 (`History.tsx`, `Achievements.tsx`, `ReflectionWallModal.tsx`, `mobileRedesign.css`, `20261206_add_event_reflection_stats_rpc.sql`)**：
   - **歷史紀錄 (`History.tsx`)**：整合 `fetchPaymentHistoryFromSupabase` 與 `fetchDashboardFromSupabase`（純 Supabase 直通），於總覽卡顯示狀態指示與累計金額，提供「繳費明細（預設） / 活動報名 / 裝備租借」三分段切換、異常原因提醒與重新申報入口，以及支援縮放的匯款憑證預覽燈箱。

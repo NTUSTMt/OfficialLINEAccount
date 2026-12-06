@@ -2,6 +2,14 @@
 
 所有本專案的重要異動皆會記錄於本文件。
 
+## [0.1.354] - 2026-12-06
+
+### Changed
+- **核銷紀錄帶入實際幹部姓名與 GAS 繳費狀態正規化補強 (`AdminFinance.tsx`, `ConfirmPayment.tsx`, `supabaseClient.ts`, `gas_worker.js`)**：
+  - `AdminFinance.tsx` 改由 `fetchMemberProfileFromSupabase` 取得實際幹部姓名記錄於核銷與通知欄位。
+  - `ConfirmPayment.tsx` 與 `verifyPaymentByTokenFromSupabase` 支援在 LIFF 已登入時帶入幹部顯示名稱。
+  - `gas_worker.js` 的 `_normalizePaymentStatus` 補齊 `待繳` 判斷並調整 `待確認 Checking` 檢查順序。
+
 ## [0.1.353] - 2026-12-06
 
 ### Changed
