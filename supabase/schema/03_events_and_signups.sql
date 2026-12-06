@@ -52,6 +52,7 @@ CREATE TABLE IF NOT EXISTS event_signups (
     payment_status payment_status_enum NOT NULL DEFAULT '未繳費 Unpaid', -- 活動繳費狀態
     notification_status TEXT DEFAULT '未發送',           -- LINE 錄取/取消推播狀態 (未發送 / 已發送)
     is_official_member_snapshot BOOLEAN NOT NULL DEFAULT FALSE, -- 報名當下社員資格快照
+    refund_needed BOOLEAN NOT NULL DEFAULT FALSE,        -- 取消或異動後是否待退款
     cancel_reason TEXT,                                  -- 取消報名原因自述
     notes TEXT,                                          -- 幹部備註 (如：【已繳費待退款】)
     created_at TIMESTAMPTZ DEFAULT NOW(),

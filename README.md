@@ -1,6 +1,6 @@
 # 國立臺灣科技大學登山社 - 社團官方數位系統 (NTUST Hiking Club Official System)
 
-[![Version](https://img.shields.io/badge/version-v0.1.349-emerald.svg)](package.json)
+[![Version](https://img.shields.io/badge/version-v0.1.352-emerald.svg)](package.json)
 [![React](https://img.shields.io/badge/React-19.2.7-blue.svg)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0.2-blue.svg)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-8.1.1-646CFF.svg)](https://vitejs.dev/)
@@ -13,7 +13,28 @@
 
 ---
 
-## 最新修正 (2026-11-30, v0.1.349)
+## 最新修正 (2026-12-06, v0.1.352)
+
+- **補齊全社金流狀態機與退作廢連動機制，並已透過 Supabase MCP 套用線上資料庫 (`20261206_add_payment_discrepancy_and_refund_fields.sql`, `20261206_complete_finance_state_machine.sql`)**：
+  - **新增 `event_signups.refund_needed` 與雙向取消連動**：升級 `cancel_event_signup_rpc`、`update_signup_status_rpc`、`cancel_equipment_loan_rpc` 與 `update_admin_loan_status_rpc`，將「`待確認 Checking`」納入待退款判定；單筆取消或降為備取時自動標記關聯 `payments` 為 `退款處理 Refund / 待退款 Refund Pending` 或作廢未繳單為 `已作廢 Voided`；合併繳費部分取消則於 `officer_notes` 寫入部分取消提醒。
+  - **新增「`已作廢 Voided`」第六態與 KPI 剔除**：前後端核銷抽屜 [FinanceVerifyDrawer.tsx](file:///Users/brianhung/Documents/OfficialLINEAccount/src/components/admin/FinanceVerifyDrawer.tsx)、[financeReportUtils.ts](file:///Users/brianhung/Documents/OfficialLINEAccount/src/utils/financeReportUtils.ts)、`get_admin_finance_rpc` 與 `update_admin_payment_status_rpc` 全面支援作廢狀態；作廢項目自動排除於應收、實收與待繳 KPI 之外並重置關聯項目為未繳費。
+  - **修正 0 元活動與社籍資格同步**：0 元正取活動未填報紀錄預設顯示 `已核銷 Confirmed`；社費單遭改為 `繳費異常 Discrepancy`、`已作廢 Voided` 或 `已退款 Refunded` 時同步將 `members.is_official_member` 設回 `FALSE`。
+
+## 過往重大修正 (2026-12-06, v0.1.351)
+
+- **財務對帳儀表板細節修正與已取消裝備租借排除 (`WebAdminFinance.tsx`, `FinanceReportCharts.tsx`, `financeReportUtils.ts`, `supabaseClient.ts`)**：
+  - **移除舊版抽屜與按鈕**：刪除 [FinanceReportDrawer.tsx](file:///Users/brianhung/Documents/OfficialLINEAccount/src/components/admin/FinanceReportDrawer.tsx) 及頂部「財務分析報表」按鈕與對應無用樣式（財務分析已完整整合於頁面主儀表板）。
+  - **動態學期計算與精簡標籤**：實作 `generateSemesterOptions()` 依當前日期自動推算學年度（例：2026/12 自動計算至 `115 - 1`），下拉標籤簡化為 `全期`、`115 - 1`、`自訂區間`。
+  - **圓餅圖筆數與金額並陳**：修正 `StatusDonutChart` 將金額誤當筆數的問題，改傳入真實對帳筆數（`confirmedCount`、`checkingCount`、`unpaidCount`）並於圖例與標題同步顯示對應 `NT$` 金額。
+  - **排除已取消之未繳費租借單**：於 `get_admin_finance_rpc`（[20261206_add_payment_discrepancy_and_refund_fields.sql](file:///Users/brianhung/Documents/OfficialLINEAccount/supabase/migrations/20261206_add_payment_discrepancy_and_refund_fields.sql)、[05_finance_and_payments.sql](file:///Users/brianhung/Documents/OfficialLINEAccount/supabase/schema/05_finance_and_payments.sql)）與 [supabaseClient.ts](file:///Users/brianhung/Documents/OfficialLINEAccount/src/utils/supabaseClient.ts) 排除「`已取消 Cancelled` 且無須退款 (`refund_needed = false`)」之未繳費裝備租借單，避免仍被列為待繳費。
+
+## 過往重大修正 (2026-12-06, v0.1.350)
+
+- **幹部網頁版財務對帳儀表板升級、雙欄核銷抽屜與繳費異常 / 退款完整工作流 (`WebAdminFinance.tsx`, `FinanceVerifyDrawer.tsx`, `FinanceExportPreviewModal.tsx`, `financeReportUtils.ts`)**：
+  - 將財務對帳頁面升級為單頁整合式儀表板：頂部單列篩選控制列（明細/走勢切換、學期與自訂起訖日期、非活動類別與活動分組選單）、4 欄 KPI 指標卡（實收淨額自動扣除已完成退款）、2 欄視覺化圖表列，以及底部「對帳明細與催繳名冊」卡片內建 `[異常與待核帳 | 完整明細表格]` 切換按鈕與 [FinanceExportPreviewModal.tsx](file:///Users/brianhung/Documents/OfficialLINEAccount/src/components/admin/FinanceExportPreviewModal.tsx) 匯出預覽彈窗（CSV 欄位自選與列印模式）。
+  - 新增雙欄懸浮圓角編輯抽屜 [FinanceVerifyDrawer.tsx](file:///Users/brianhung/Documents/OfficialLINEAccount/src/components/admin/FinanceVerifyDrawer.tsx)，左側提供匯款證明大圖縮放檢視，右側整合 5 態狀態切換（`待繳費` / `待確認` / `已核銷` / `繳費異常` / `退款處理`）、異常原因快選與實收短溢繳試算、已通知社員勾選設定，以及複用 GAS `upload_drive_file` 上傳流程之退款憑證 Google Drive 上傳；同步擴充 [20261206_add_payment_discrepancy_and_refund_fields.sql](file:///Users/brianhung/Documents/OfficialLINEAccount/supabase/migrations/20261206_add_payment_discrepancy_and_refund_fields.sql) 與 [SCHEMA_DICTIONARY.md](file:///Users/brianhung/Documents/OfficialLINEAccount/supabase/SCHEMA_DICTIONARY.md)。
+
+## 過往重大修正 (2026-11-30, v0.1.349)
 
 - **修復幹部群組每兩天彙整通知未發送問題 (`20261019000000_create_admin_digest_queue.sql`, `notify-dispatcher`)**：
   - 將尚未套用的 `20261019000000_create_admin_digest_queue.sql` Migration 套用至線上 Supabase，建立 `public.admin_notification_digest_queue` 資料表、`invoke_admin_digest()` 函式與 `admin_digest_job` 排程（`0 13 */2 * *`，即台北時間每兩天 21:00），並將 `net.http_post` 的 `timeout_milliseconds` 提高至 `15000` 毫秒以防 Edge Function 冷啟動逾時。

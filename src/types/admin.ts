@@ -76,6 +76,15 @@ export interface MemberActiveStats {
   }>;
 }
 
+export type FinancePaymentStatus =
+  | '待繳費 Unpaid'
+  | '待確認 Checking'
+  | '已核銷 Confirmed'
+  | '繳費異常 Discrepancy'
+  | '退件 Rejected'
+  | '退款處理 Refund'
+  | '已作廢 Voided';
+
 export interface AdminFinanceItem {
   id: string;
   line_user_id?: string | null;
@@ -86,7 +95,7 @@ export interface AdminFinanceItem {
   proof_image_url?: string | null;
   target_type?: string | null;
   target_id?: string | null;
-  status: '待繳費 Unpaid' | '待確認 Checking' | '已核銷 Confirmed';
+  status: FinancePaymentStatus;
   payment_status?: '未繳費 Unpaid' | '待確認 Checking' | '已繳費 Paid';
   officer_notes?: string | null;
   notes?: string | null;
@@ -98,6 +107,15 @@ export interface AdminFinanceItem {
   original_amount?: number;
   is_combined?: boolean;
   combined_total?: number;
+  actual_amount?: number | null;
+  discrepancy_reasons?: string[] | null;
+  discrepancy_note?: string | null;
+  refund_status?: '待退款 Refund Pending' | '已退款 Refunded' | string | null;
+  refund_amount?: number | null;
+  refund_method?: '銀行轉帳' | '現金' | string | null;
+  refund_reason?: string | null;
+  refunded_at?: string | null;
+  refund_proof_url?: string | null;
 }
 
 export interface NewPaymentRequest {

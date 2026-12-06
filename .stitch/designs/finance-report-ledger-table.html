@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>財務報表與走勢分析 - 臺灣科技大學登山社</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-background": "#171d19",
+            "primary-container": "#00855d",
+            "surface-container": "#e9efe9",
+            "danger": "#dc2626",
+            "on-primary-fixed-variant": "#005137",
+            "inverse-on-surface": "#ecf2ec",
+            "primary": "#006948",
+            "secondary": "#0051d5",
+            "on-primary-fixed": "#002114",
+            "error-container": "#ffdad6",
+            "surface-tint": "#006c4a",
+            "inverse-primary": "#68dba9",
+            "tertiary-fixed": "#ffdad7",
+            "on-tertiary-fixed-variant": "#7f2928",
+            "on-error": "#ffffff",
+            "on-surface-variant": "#64748b",
+            "on-primary": "#ffffff",
+            "outline": "#6d7a72",
+            "surface-variant": "#dee4de",
+            "on-error-container": "#93000a",
+            "surface-container-highest": "#dee4de",
+            "surface-container-lowest": "#ffffff",
+            "on-tertiary-fixed": "#410004",
+            "surface-dim": "#d5dcd6",
+            "inverse-surface": "#2c322e",
+            "tertiary-container": "#ba5551",
+            "on-surface": "#171d19",
+            "on-secondary-container": "#fefcff",
+            "surface-bright": "#f5fbf5",
+            "surface-container-high": "#e4eae4",
+            "tertiary": "#9b3e3b",
+            "secondary-fixed": "#dbe1ff",
+            "on-secondary-fixed-variant": "#003ea8",
+            "on-primary-container": "#f5fff7",
+            "warning": "#d97706",
+            "border": "#e2e8f0",
+            "surface-alt": "#f1f5f9",
+            "primary-fixed": "#85f8c4",
+            "surface": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "secondary-fixed-dim": "#b4c5ff",
+            "on-tertiary-container": "#fffbff",
+            "tertiary-fixed-dim": "#ffb3ae",
+            "background": "#f8fafc",
+            "on-secondary-fixed": "#00174b",
+            "on-secondary": "#ffffff",
+            "error": "#ba1a1a",
+            "surface-container-low": "#eff5ef",
+            "primary-fixed-dim": "#68dba9",
+            "outline-variant": "#bccac0",
+            "border-light": "#cbd5e1",
+            "secondary-container": "#316bf3"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-lg": "16px",
+            "margin": "16px",
+            "space-md": "12px",
+            "space-xl": "24px",
+            "gutter": "12px",
+            "space-xs": "4px",
+            "space-sm": "8px"
+          },
+          "fontFamily": {
+            "badge": ["Inter"],
+            "table-header": ["Inter"],
+            "headline-md": ["Inter"],
+            "headline-lg": ["Inter"],
+            "table-cell": ["Inter"]
+          },
+          "fontSize": {
+            "badge": ["12px", { "lineHeight": "15px", "fontWeight": "600" }],
+            "table-header": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "headline-md": ["18px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "headline-lg": ["22px", { "lineHeight": "28px", "fontWeight": "700" }],
+            "table-cell": ["13.4px", { "lineHeight": "19px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .sheets-grid th,
+    .sheets-grid td {
+      padding: 8px 12px;
+      white-space: nowrap;
+      border-right: 1px solid #e2e8f0;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .sheets-grid th:last-child,
+    .sheets-grid td:last-child {
+      border-right: none;
+    }
+    .sheets-grid thead th {
+      background-color: #f8fafc;
+      border-bottom: 2px solid #cbd5e1;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .row-selected {
+      background-color: rgba(5, 150, 105, 0.06);
+    }
+    .row-selected:hover {
+      background-color: rgba(5, 150, 105, 0.09);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex flex-col">
+<header class="bg-surface dark:bg-inverse-surface docked full-width top-0 sticky z-50 shadow-sm dark:shadow-none h-[62px] flex items-center">
+<div class="flex justify-between items-center w-full max-w-[1440px] mx-auto px-6">
+<div class="flex items-center gap-8">
+<a class="flex items-center gap-2.5 text-headline-md font-headline-md text-on-surface dark:text-inverse-on-surface tracking-tight" href="#">
+<span class="material-symbols-outlined text-primary text-[24px]">landscape</span>
+<span>臺灣科技大學登山社</span>
+</a>
+<nav class="hidden md:flex items-center gap-6">
+<a class="text-table-cell font-table-cell text-on-surface-variant hover:bg-surface-alt hover:text-on-surface px-2 py-1 rounded transition-colors duration-150" href="#">社務日程</a>
+<a class="text-table-cell font-table-cell text-on-surface-variant hover:bg-surface-alt hover:text-on-surface px-2 py-1 rounded transition-colors duration-150" href="#">活動管理</a>
+<a class="text-table-cell font-table-cell text-on-surface-variant hover:bg-surface-alt hover:text-on-surface px-2 py-1 rounded transition-colors duration-150" href="#">報名名冊</a>
+<a class="text-table-cell font-table-cell text-on-surface-variant hover:bg-surface-alt hover:text-on-surface px-2 py-1 rounded transition-colors duration-150" href="#">社員名冊</a>
+<a class="text-table-cell font-table-header text-primary dark:text-inverse-primary border-b-2 border-primary dark:border-inverse-primary pb-1 px-1 transition-colors duration-150" href="#">財務對帳</a>
+<a class="text-table-cell font-table-cell text-on-surface-variant hover:bg-surface-alt hover:text-on-surface px-2 py-1 rounded transition-colors duration-150" href="#">裝備借用</a>
+<a class="text-table-cell font-table-cell text-on-surface-variant hover:bg-surface-alt hover:text-on-surface px-2 py-1 rounded transition-colors duration-150" href="#">裝備庫存</a>
+</nav>
+</div>
+<div class="flex items-center gap-3">
+<div class="flex items-center gap-2 bg-surface-alt border border-border rounded-full px-3 py-1">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+<span class="text-badge font-badge text-on-surface">林小山 · 財務長</span>
+</div>
+</div>
+</div>
+</header>
+<main class="flex-1 w-full max-w-[1440px] mx-auto px-6 py-5 flex flex-col gap-4">
+<div class="flex flex-wrap items-end justify-between gap-4">
+<div class="flex flex-wrap items-center gap-6">
+<div>
+<h1 class="text-headline-lg font-headline-lg text-on-surface">財務報表與走勢分析</h1>
+<p class="text-table-cell font-table-cell text-on-surface-variant mt-0.5">活動收支核銷進度、全社財務走勢與全類別明細對帳</p>
+</div>
+<div class="inline-flex items-center bg-surface-alt p-1 rounded-xl border border-border">
+<button class="px-3 py-1.5 rounded-lg text-badge font-badge text-on-surface-variant hover:text-on-surface transition-colors" type="button">活動 / 專題明細</button>
+<button class="px-3 py-1.5 rounded-lg text-badge font-badge text-on-surface-variant hover:text-on-surface transition-colors" type="button">全社綜合走勢</button>
+<button class="px-3 py-1.5 rounded-lg text-badge font-badge bg-surface text-on-surface shadow-sm border border-border" type="button">收支明細總表</button>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface border border-border text-badge font-badge text-on-surface hover:bg-surface-alt transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">download</span>
+<span>匯出 CSV</span>
+</button>
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface border border-border text-badge font-badge text-on-surface hover:bg-surface-alt transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">print</span>
+<span>友善列印 / PDF</span>
+</button>
+<button class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-primary-container text-on-primary text-badge font-badge hover:bg-primary transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">add</span>
+<span>+ 新增款項</span>
+</button>
+</div>
+</div>
+<div class="bg-surface border border-border rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-3">
+<div class="flex flex-wrap items-center gap-2">
+<div class="relative flex items-center">
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant absolute left-2.5 pointer-events-none">search</span>
+<input class="h-[30px] pl-8 pr-3 w-[220px] rounded-xl border border-border-light bg-surface text-table-cell font-table-cell text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary" id="ledgerSearch" placeholder="搜尋姓名、單號、末五碼..." type="text"/>
+</div>
+<div class="h-4 w-px bg-border mx-1"></div>
+<button class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-badge font-badge text-on-surface-variant hover:bg-surface-alt hover:text-on-surface transition-colors" type="button">
+<span>活動項目：全部</span>
+<span class="material-symbols-outlined text-[15px]">expand_more</span>
+</button>
+<button class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-badge font-badge text-on-surface-variant hover:bg-surface-alt hover:text-on-surface transition-colors" type="button">
+<span>核銷狀態：全部狀態</span>
+<span class="material-symbols-outlined text-[15px]">expand_more</span>
+</button>
+<button class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-badge font-badge text-on-surface-variant hover:bg-surface-alt hover:text-on-surface transition-colors" type="button">
+<span>款項類別：全部類別</span>
+<span class="material-symbols-outlined text-[15px]">expand_more</span>
+</button>
+<button class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-badge font-badge text-on-surface-variant hover:bg-surface-alt hover:text-on-surface transition-colors" type="button">
+<span>113-2 學期</span>
+<span class="material-symbols-outlined text-[15px]">expand_more</span>
+</button>
+<div class="h-4 w-px bg-border mx-1"></div>
+<button class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-badge font-badge text-on-surface-variant hover:bg-surface-alt hover:text-on-surface transition-colors" type="button">
+<span class="material-symbols-outlined text-[15px]">swap_vert</span>
+<span>時間戳記：新到舊</span>
+</button>
+</div>
+<div class="flex items-center gap-2">
+<div class="flex items-center gap-2 bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1" id="batchBar">
+<span class="text-badge font-badge text-primary tabular-nums" id="batchSummary">已選 2 筆 · 合計 NT$ 1,350</span>
+<button class="px-2 py-0.5 rounded bg-primary-container text-on-primary text-badge font-badge hover:bg-primary transition-colors" type="button">批次核銷</button>
+<button class="px-2 py-0.5 rounded bg-surface border border-border text-on-surface text-badge font-badge hover:bg-surface-alt transition-colors" type="button">批次催繳</button>
+</div>
+<div class="h-4 w-px bg-border mx-0.5"></div>
+<button class="p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-alt hover:text-on-surface transition-colors" title="欄位顯示設定" type="button">
+<span class="material-symbols-outlined text-[18px]">view_column</span>
+</button>
+<button class="p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-alt hover:text-on-surface transition-colors" title="重設欄寬" type="button">
+<span class="material-symbols-outlined text-[18px]">width_normal</span>
+</button>
+<button class="p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-alt hover:text-on-surface transition-colors" title="重新整理" type="button">
+<span class="material-symbols-outlined text-[18px]">refresh</span>
+</button>
+</div>
+</div>
+<div class="bg-surface border border-border rounded-xl overflow-hidden flex flex-col">
+<div class="overflow-x-auto">
+<table class="w-full border-collapse sheets-grid text-left">
+<thead>
+<tr class="text-table-header font-table-header text-on-surface-variant">
+<th class="w-10 text-center">
+<input class="w-4 h-4 rounded border-border-light bg-surface text-primary focus:ring-primary" id="selectAllCheckbox" type="checkbox"/>
+</th>
+<th>款項單號</th>
+<th>款項說明</th>
+<th>繳費人</th>
+<th class="text-right">金額</th>
+<th class="text-center">帳號末五碼</th>
+<th class="text-center">匯款證明</th>
+<th class="text-center">核銷狀態</th>
+<th class="text-center">通知狀態</th>
+<th>時間戳記</th>
+<th>備註與操作</th>
+</tr>
+</thead>
+<tbody class="text-table-cell font-table-cell text-on-surface" id="ledgerBody">
+<tr class="row-selected transition-colors" data-amount="850">
+<td class="text-center">
+<input checked="" class="row-checkbox w-4 h-4 rounded border-border-light bg-surface text-primary focus:ring-primary" type="checkbox"/>
+</td>
+<td class="tabular-nums font-medium text-on-surface">PAY-20250411</td>
+<td>
+<div class="flex items-center gap-2">
+<span class="inline-block px-1.5 py-0.5 rounded-lg bg-secondary-fixed text-on-secondary-fixed-variant text-badge font-badge">裝備租借</span>
+<span>4人帳篷・冰爪借用 (LN_20250408)</span>
+</div>
+</td>
+<td>劉宇軒</td>
+<td class="text-right tabular-nums font-medium">NT$ 850</td>
+<td class="text-center tabular-nums text-on-surface-variant">44910</td>
+<td class="text-center">
+<img class="w-7 h-7 rounded-lg object-cover border border-border inline-block align-middle" data-alt="A crisp mobile banking transfer receipt screenshot on a clean white light-mode smartphone screen showing a completed NT$ 850 transaction with clear timestamps and account digits, styled in a minimalist enterprise aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAKvMq7jIvLnskMD_79CoSk3kftDzP3M2xzaixmdxrBAqLuTmSyJqrLDzLd1B-bCnYGl8FeKcXREXED6B3iDb-RqOtZV3o0oGwMpW0LCXTDPV2T7TfeBAS1SbtWSoYiACSpWUwMMEYJeafnD4Srwffhc-VnBbYIvrl27LBKn9yD406fMI7tzIDJEErUQIxjSxRhDPy1FDf3K0xcGMx9sBRbgPTrXc-CGYjoDH7Oc7wJ_nOs6uUamExKmg66L2nyO8s"/>
+</td>
+<td class="text-center">
+<span class="inline-block px-2 py-0.5 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed-variant text-badge font-badge">待確認</span>
+</td>
+<td class="text-center">
+<span class="text-badge font-badge text-on-surface-variant">未通知</span>
+</td>
+<td class="tabular-nums text-on-surface-variant">2025/04/11 19:42</td>
+<td>
+<div class="flex items-center justify-between gap-3">
+<span class="text-on-surface-variant">租借押金與租金</span>
+<div class="flex items-center gap-1">
+<button class="p-1 rounded text-on-surface-variant hover:bg-surface-alt hover:text-on-surface" title="檢視匯款證明" type="button">
+<span class="material-symbols-outlined text-[16px]">receipt_long</span>
+</button>
+<button class="p-1 rounded text-on-surface-variant hover:bg-surface-alt hover:text-on-surface" title="編輯款項" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+</div>
+</div>
+</td>
+</tr>
+<tr class="row-selected transition-colors" data-amount="500">
+<td class="text-center">
+<input checked="" class="row-checkbox w-4 h-4 rounded border-border-light bg-surface text-primary focus:ring-primary" type="checkbox"/>
+</td>
+<td class="tabular-nums font-medium text-on-surface">PAY-20250410</td>
+<td>
+<div class="flex items-center gap-2">
+<span class="inline-block px-1.5 py-0.5 rounded-lg bg-primary-fixed text-on-primary-fixed text-badge font-badge">社籍社費</span>
+<span>113-2 學期社費</span>
+</div>
+</td>
+<td>黃詩涵</td>
+<td class="text-right tabular-nums font-medium">NT$ 500</td>
+<td class="text-center tabular-nums text-on-surface-variant">77302</td>
+<td class="text-center">
+<img class="w-7 h-7 rounded-lg object-cover border border-border inline-block align-middle" data-alt="A clean digital bank transfer confirmation receipt displayed on a bright light-mode mobile interface, featuring emerald green confirmation accents and crisp tabular numbers for a NT$ 500 club membership fee." src="https://lh3.googleusercontent.com/aida-public/AB6AXuClrCsJC__tDsinN0GfqxBANLI6TmYYck0yHYzHFbn8wLGcY5IVjGpuVAUXI-09IONKN9tdU2AxBe-LZzOS8suUfrklqf6Kfpg-TA-WBza7__lSoZZehIqlq-CrAu_33ZHz0buy6M564CDVtIX_dHJXLLEvw_MbdHKMghmZDwHexSSqPpJC4HxLthIuIJE5ci57oGmfE9tajL-jh8fEjIQGrhciP6TGEPf7EA_67DTgzBPA6Ia8O4Wb6Qnuq_ooF-4"/>
+</td>
+<td class="text-center">
+<span class="inline-block px-2 py-0.5 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed-variant text-badge font-badge">待確認</span>
+</td>
+<td class="text-center">
+<span class="text-badge font-badge text-on-surface-variant">未通知</span>
+</td>
+<td class="tabular-nums text-on-surface-variant">2025/04/10 21:15</td>
+<td>
+<div class="flex items-center justify-between gap-3">
+<span class="text-on-surface-variant">新生入會費</span>
+<div class="flex items-center gap-1">
+<button class="p-1 rounded text-on-surface-variant hover:bg-surface-alt hover:text-on-surface" title="檢視匯款證明" type="button">
+<span class="material-symbols-outlined text-[16px]">receipt_long</span>
+</button>
+<button class="p-1 rounded text-on-surface-variant hover:bg-surface-alt hover:text-on-surface" title="編輯款項" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+</div>
+</div>
+</td>
+</tr>
+<tr class="hover:bg-surface-alt transition-colors" data-amount="4500">
+<td class="text-center">
+<input class="row-checkbox w-4 h-4 rounded border-border-light bg-surface text-primary focus:ring-primary" type="checkbox"/>
+</td>
+<td class="tabular-nums font-medium text-on-surface">PAY-20250409</td>
+<td>
+<div class="flex items-center gap-2">
+<span class="inline-block px-1.5 py-0.5 rounded-lg bg-surface-container text-on-surface text-badge font-badge">活動報名</span>
+<span>2025 奇萊南華百岳縱走（合併繳費）</span>
+</div>
+</td>
+<td>陳冠宇</td>
+<td class="text-right tabular-nums font-medium">NT$ 4,500</td>
+<td class="text-center tabular-nums text-on-surface-variant">84921</td>
+<td class="text-center">
+<img class="w-7 h-7 rounded-lg object-cover border border-border inline-block align-middle" data-alt="A high-contrast ATM paper transfer receipt photographed on a neutral light slate desk surface, showing clear printed transaction numbers and date for a NT$ 4,500 hiking expedition registration payment." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCvS3iqIhQHdJ771LJLxwEl0Q6CokSxRpTBetoKRg1pYlu-zhoYl43qBLy24uhsmPZ8HXhOpVHAX0ie69H99QYHrWbN7rOr0o3_rJ02KQg-rE75B_Hs_0ebwL06X46WhTZzjxG303KX0pXHbBURmRIbzL7zWZD3MhNgErPiqhvoAYxe8fWbkMR_eLBS1jjvvHc0UIdZxvjvZvEMaK_TDRmZ-kcSTo7QrZs1SNmoLFU8a-IevWF36fgl4OS7ZtKfLuU"/>
+</td>
+<td class="text-center">
+<span class="inline-block px-2 py-0.5 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed-variant text-badge font-badge">待確認</span>
+</td>
+<td class="text-center">
+<span class="text-badge font-badge text-on-surface-variant">未通知</span>
+</td>
+<td class="tabular-nums text-on-surface-variant">2025/04/09 14:28</td>
+<td>
+<div class="flex items-center justify-between gap-3">
+<span class="text-on-surface-variant">含裝備租借合併轉帳</span>
+<div class="flex items-center gap-1">
+<button class="p-1 rounded text-on-surface-variant hover:bg-surface-alt hover:text-on-surface" title="檢視匯款證明" type="button">
+<span class="material-symbols-outlined text-[16px]">receipt_long</span>
+</button>
+<button class="p-1 rounded text-on-surface-variant hover:bg-surface-alt hover:text-on-surface" title="編輯款項" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+</div>
+</div>
+</td>
+</tr>
+<tr class="hover:bg-surface-alt transition-colors" data-amount="1100">
+<td class="text-center">
+<input class="row-checkbox w-4 h-4 rounded border-border-light bg-surface text-primary focus:ring-primary" type="checkbox"/>
+</td>
+<td class="tabular-nums font-medium text-on-surface">PAY-20250408</td>
+<td>
+<div class="flex items-center gap-2">
+<span class="inline-block px-1.5 py-0.5 rounded-lg bg-surface-alt text-on-surface-variant text-badge font-badge">一般款項</span>
+<span>社服團購代收（M 號 × 2）</span>
+</div>
+</td>
+<td>林佳穎</td>
+<td class="text-right tabular-nums font-medium">NT$ 1,100</td>
+<td class="text-center tabular-nums text-on-surface-variant">52819</td>
+<td class="text-center">
+<img class="w-7 h-7 rounded-lg object-cover border border-border inline-block align-middle" data-alt="A minimalist digital banking transfer receipt screenshot in crisp light mode, displaying a verified NT$ 1,100 payment with subtle slate borders and clean typography." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCuugcG1GR6qcR3rdpBjI1drEfgJEPmtTVwqHFFRtT-D7zrEg6T9LkR9iSCCL27imF65lino_7WoZDKpouJ_oYZj4Hr8aMvQFVpoKPsDqzYz47o26hiwD3S2c89g6RPSyii4tJr2vWzlaQBmtpKQjWz0oH3TVS1DHSOo6joHQnZIbr1Rb2x7PScWl7vSmKmktSqk0QXx1omXgJu561lzmQndgaXD4imG0ptfJKas4EI0HerXWQ9-_sxpcLKUr_g3eI"/>
+</td>
+<td class="text-center">
+<span class="inline-block px-2 py-0.5 rounded-lg bg-primary-fixed text-on-primary-fixed text-badge font-badge">已核銷</span>
+</td>
+<td class="text-center">
+<span class="text-badge font-badge text-primary">已通知</span>
+</td>
+<td class="tabular-nums text-on-surface-variant">2025/04/08 16:05</td>
+<td>
+<div class="flex items-center justify-between gap-3">
+<span class="text-on-surface-variant">已對帳入庫</span>
+<div class="flex items-center gap-1">
+<button class="p-1 rounded text-on-surface-variant hover:bg-surface-alt hover:text-on-surface" title="檢視匯款證明" type="button">
+<span class="material-symbols-outlined text-[16px]">receipt_long</span>
+</button>
+<button class="p-1 rounded text-on-surface-variant hover:bg-surface-alt hover:text-on-surface" title="編輯款項" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+</div>
+</div>
+</td>
+</tr>
+<tr class="hover:bg-surface-alt transition-colors" data-amount="400">
+<td class="text-center">
+<input class="row-checkbox w-4 h-4 rounded border-border-light bg-surface text-primary focus:ring-primary" type="checkbox"/>
+</td>
+<td class="tabular-nums font-medium text-on-surface">PAY-20250407</td>
+<td>
+<div class="flex items-center gap-2">
+<span class="inline-block px-1.5 py-0.5 rounded-lg bg-secondary-fixed text-on-secondary-fixed-variant text-badge font-badge">裝備租借</span>
+<span>登山包 60L・睡袋借用 (LN_20250405)</span>
+</div>
+</td>
+<td>王柏翰</td>
+<td class="text-right tabular-nums font-medium">NT$ 400</td>
+<td class="text-center tabular-nums text-on-surface-variant">—</td>
+<td class="text-center">
+<span class="text-badge font-badge text-on-surface-variant">未上傳</span>
+</td>
+<td class="text-center">
+<span class="inline-block px-2 py-0.5 rounded-lg bg-error-container text-on-error-container text-badge font-badge">待繳費</span>
+</td>
+<td class="text-center">
+<span class="text-badge font-badge text-on-surface-variant">未通知</span>
+</td>
+<td class="tabular-nums text-on-surface-variant">2025/04/07 10:12</td>
+<td>
+<div class="flex items-center justify-between gap-3">
+<span class="text-on-surface-variant">尚未回報末五碼</span>
+<div class="flex items-center gap-1">
+<button class="p-1 rounded text-warning hover:bg-surface-alt" title="發送催繳提醒" type="button">
+<span class="material-symbols-outlined text-[16px]">notifications_active</span>
+</button>
+<button class="p-1 rounded text-on-surface-variant hover:bg-surface-alt hover:text-on-surface" title="編輯款項" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+</div>
+</div>
+</td>
+</tr>
+<tr class="hover:bg-surface-alt transition-colors" data-amount="500">
+<td class="text-center">
+<input class="row-checkbox w-4 h-4 rounded border-border-light bg-surface text-primary focus:ring-primary" type="checkbox"/>
+</td>
+<td class="tabular-nums font-medium text-on-surface">PAY-20250405</td>
+<td>
+<div class="flex items-center gap-2">
+<span class="inline-block px-1.5 py-0.5 rounded-lg bg-primary-fixed text-on-primary-fixed text-badge font-badge">社籍社費</span>
+<span>113-2 學期社費</span>
+</div>
+</td>
+<td>吳承翰</td>
+<td class="text-right tabular-nums font-medium">NT$ 500</td>
+<td class="text-center tabular-nums text-on-surface-variant">91042</td>
+<td class="text-center">
+<img class="w-7 h-7 rounded-lg object-cover border border-border inline-block align-middle" data-alt="A clean mobile banking transfer receipt image in a bright minimalist light-mode frame, showing a completed NT$ 500 transaction with crisp emerald status indicators." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDpw36xd95Fmi3Y5kd8fqqXRYn51YR9RhDSePC95yMTTu_fwyznHQwGz0o2ZrotXutNDIXxaQkWmLNa4rQt2a8zssrhjk45rEyCHqEVb0gPgmcRSyd5a0S9JBIumHj3GqK725uJ5DCxcRq_mOjjLrRjvVGkUL0OHzDPzFiMGs2qoc6bt44hki-fYyEDaEFPA28qFCr3EnPJwqcNWPnQMtnDwh427RcQMwMABGx5_N8Of3HcmU4ehanmBGEyfVC7lYk"/>
+</td>
+<td class="text-center">
+<span class="inline-block px-2 py-0.5 rounded-lg bg-primary-fixed text-on-primary-fixed text-badge font-badge">已核銷</span>
+</td>
+<td class="text-center">
+<span class="text-badge font-badge text-primary">已通知</span>
+</td>
+<td class="tabular-nums text-on-surface-variant">2025/04/05 09:30</td>
+<td>
+<div class="flex items-center justify-between gap-3">
+<span class="text-on-surface-variant">已完成繳費</span>
+<div class="flex items-center gap-1">
+<button class="p-1 rounded text-on-surface-variant hover:bg-surface-alt hover:text-on-surface" title="檢視匯款證明" type="button">
+<span class="material-symbols-outlined text-[16px]">receipt_long</span>
+</button>
+<button class="p-1 rounded text-on-surface-variant hover:bg-surface-alt hover:text-on-surface" title="編輯款項" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+</div>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="px-4 py-2.5 bg-background border-t border-border flex items-center justify-between text-badge font-badge text-on-surface-variant">
+<span>共 128 筆款項（篩選顯示第 1–6 筆）</span>
+<div class="flex items-center gap-1">
+<button class="px-2 py-1 rounded border border-border bg-surface text-on-surface-variant hover:bg-surface-alt disabled:opacity-50" disabled="" type="button">上一頁</button>
+<button class="px-2.5 py-1 rounded border border-primary bg-primary text-on-primary" type="button">1</button>
+<button class="px-2.5 py-1 rounded border border-border bg-surface text-on-surface hover:bg-surface-alt" type="button">2</button>
+<button class="px-2.5 py-1 rounded border border-border bg-surface text-on-surface hover:bg-surface-alt" type="button">3</button>
+<span class="px-1">...</span>
+<button class="px-2.5 py-1 rounded border border-border bg-surface text-on-surface hover:bg-surface-alt" type="button">22</button>
+<button class="px-2 py-1 rounded border border-border bg-surface text-on-surface hover:bg-surface-alt" type="button">下一頁</button>
+</div>
+</div>
+</div>
+</main>
+<script>
+    (function () {
+      const selectAll = document.getElementById('selectAllCheckbox');
+      const checkboxes = Array.from(document.querySelectorAll('.row-checkbox'));
+      const batchSummary = document.getElementById('batchSummary');
+      const batchBar = document.getElementById('batchBar');
+      const searchInput = document.getElementById('ledgerSearch');
+      const rows = Array.from(document.querySelectorAll('#ledgerBody tr'));
+
+      function updateBatchState() {
+        let count = 0;
+        let total = 0;
+        checkboxes.forEach((cb) => {
+          const row = cb.closest('tr');
+          if (cb.checked) {
+            count++;
+            total += Number(row.dataset.amount || 0);
+            row.classList.add('row-selected');
+          } else {
+            row.classList.remove('row-selected');
+          }
+        });
+        if (count > 0) {
+          batchBar.classList.remove('hidden');
+          batchSummary.textContent = `已選 ${count} 筆 · 合計 NT$ ${total.toLocaleString()}`;
+        } else {
+          batchBar.classList.add('hidden');
+        }
+        selectAll.checked = count === checkboxes.length && checkboxes.length > 0;
+      }
+
+      selectAll.addEventListener('change', () => {
+        checkboxes.forEach((cb) => {
+          cb.checked = selectAll.checked;
+        });
+        updateBatchState();
+      });
+
+      checkboxes.forEach((cb) => {
+        cb.addEventListener('change', updateBatchState);
+      });
+
+      searchInput.addEventListener('input', (e) => {
+        const q = e.target.value.trim().toLowerCase();
+        rows.forEach((row) => {
+          const text = row.textContent.toLowerCase();
+          row.style.display = text.includes(q) ? '' : 'none';
+        });
+      });
+    })();
+  </script>
+</body></html>

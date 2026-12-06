@@ -2,13 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-test('WebAdminFinance.tsx integrates activity filter, report drawer, add payment drawer, and reminder modal', () => {
+test('WebAdminFinance.tsx integrates activity filter, verify drawer, export modal, add payment drawer, and reminder modal', () => {
   const code = fs.readFileSync('src/pages/web-admin/WebAdminFinance.tsx', 'utf8');
-  assert.match(code, /FinanceReportDrawer/);
+  assert.match(code, /FinanceVerifyDrawer/);
+  assert.match(code, /FinanceExportPreviewModal/);
   assert.match(code, /AddPaymentDrawer/);
   assert.match(code, /PaymentReminderModal/);
   assert.match(code, /selectedEventId/);
-  assert.match(code, /財務分析報表/);
   assert.match(code, /新增繳費項目/);
   assert.match(code, /fetchEventsFromSupabase/);
   assert.match(code, /fetchAdminMembersFromSupabase|fetchMembersFromSupabase/);
@@ -23,14 +23,9 @@ test('Deferred fixes: AddPaymentDrawer cleans ev.cost with regex replace', () =>
   assert.match(code, /\.replace\(\/\[\^0-9\]\/g,\s*['"]['"]\)/);
 });
 
-test('Deferred fixes: FinanceReportDrawer useEffect only syncs on selectedEventId prop changes', () => {
-  const code = fs.readFileSync('src/components/admin/FinanceReportDrawer.tsx', 'utf8');
-  assert.match(code, /useEffect\(\(\)\s*=>\s*\{[\s\S]*?\},?\s*\[selectedEventId\]\)/);
-});
-
-test('Deferred fixes: webAdmin.css print styles are scoped to body:has(.wa-finance-report-drawer)', () => {
+test('Deferred fixes: webAdmin.css print styles are scoped to wa-finance-control-bar', () => {
   const css = fs.readFileSync('src/pages/web-admin/webAdmin.css', 'utf8');
-  assert.match(css, /body:has\(\.wa-finance-report-drawer\)/);
+  assert.match(css, /body:has\(\.wa-finance-control-bar\)/);
 });
 
 test('WebAdminFinance.tsx contains no emojis in code or comments', () => {

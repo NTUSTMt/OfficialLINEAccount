@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+
+<html class="light" lang="zh-Hant"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>財務報表與走勢分析 | 臺灣科技大學登山社</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+TC:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-fixed-dim": "#ffb3ae",
+            "tertiary": "#9b3e3b",
+            "surface-container-high": "#e6e8ea",
+            "primary": "#006948",
+            "surface-container": "#eceef0",
+            "on-error": "#ffffff",
+            "background": "#f7f9fb",
+            "surface-tint": "#006c4a",
+            "on-tertiary-fixed": "#410004",
+            "text-subtle": "#94A3B8",
+            "surface-alt": "#F1F5F9",
+            "on-tertiary": "#ffffff",
+            "on-secondary-container": "#fefcff",
+            "surface": "#FFFFFF",
+            "on-tertiary-container": "#fffbff",
+            "primary-container": "#00855d",
+            "primary-fixed-dim": "#68dba9",
+            "text": "#0F172A",
+            "on-secondary": "#ffffff",
+            "on-secondary-fixed-variant": "#003ea8",
+            "outline": "#6d7a72",
+            "warning": "#D97706",
+            "surface-bright": "#f7f9fb",
+            "primary-fixed": "#85f8c4",
+            "tertiary-container": "#ba5551",
+            "danger": "#DC2626",
+            "error": "#ba1a1a",
+            "on-tertiary-fixed-variant": "#7f2928",
+            "on-primary-container": "#f5fff7",
+            "on-primary": "#ffffff",
+            "border": "#E2E8F0",
+            "border-light": "#CBD5E1",
+            "error-container": "#ffdad6",
+            "on-error-container": "#93000a",
+            "surface-variant": "#e0e3e5",
+            "secondary-fixed-dim": "#b4c5ff",
+            "inverse-surface": "#2d3133",
+            "secondary-fixed": "#dbe1ff",
+            "on-surface": "#191c1e",
+            "outline-variant": "#bccac0",
+            "surface-container-low": "#f2f4f6",
+            "text-muted": "#64748B",
+            "on-surface-variant": "#3d4a42",
+            "surface-container-lowest": "#ffffff",
+            "surface-dim": "#d8dadc",
+            "tertiary-fixed": "#ffdad7",
+            "on-primary-fixed-variant": "#005137",
+            "inverse-on-surface": "#eff1f3",
+            "inverse-primary": "#68dba9",
+            "secondary-container": "#316bf3",
+            "on-primary-fixed": "#002114",
+            "on-background": "#191c1e",
+            "on-secondary-fixed": "#00174b",
+            "secondary": "#0051d5",
+            "surface-container-highest": "#e0e3e5"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-xs": "4px",
+            "space-lg": "24px",
+            "margin": "24px",
+            "space-xl": "32px",
+            "space-sm": "8px",
+            "gutter": "24px",
+            "space-md": "16px"
+          },
+          "fontFamily": {
+            "headline-lg": ["Inter", "Noto Sans TC", "sans-serif"],
+            "headline-md": ["Inter", "Noto Sans TC", "sans-serif"],
+            "body": ["Inter", "Noto Sans TC", "sans-serif"],
+            "kpi-value": ["Inter", "Noto Sans TC", "sans-serif"],
+            "body-sm": ["Inter", "Noto Sans TC", "sans-serif"],
+            "label": ["Inter", "Noto Sans TC", "sans-serif"]
+          },
+          "fontSize": {
+            "headline-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+            "headline-md": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "body": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "kpi-value": ["28px", { "lineHeight": "36px", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "label": ["12px", { "lineHeight": "16px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      vertical-align: middle;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #FFFFFF !important; }
+    }
+  </style>
+</head>
+<body class="bg-background text-text min-h-screen flex flex-col">
+<!-- Top Navigation Bar -->
+<header class="bg-surface docked full-width top-0 sticky z-50 shadow-sm h-16 flex items-center no-print">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-6">
+<!-- Brand Logo -->
+<div class="flex items-center gap-2.5 shrink-0">
+<div class="w-8 h-8 rounded-xl bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-primary" data-icon="landscape">landscape</span>
+</div>
+<span class="font-headline-md text-headline-md text-text tracking-tight font-bold">臺灣科技大學登山社</span>
+</div>
+<!-- Horizontal Navigation Links -->
+<nav class="hidden lg:flex items-center gap-1 h-16">
+<a class="px-3 py-2 rounded-lg font-body-sm text-body-sm text-text-muted hover:bg-surface-alt hover:text-text transition-colors duration-150" href="#">社務日程</a>
+<a class="px-3 py-2 rounded-lg font-body-sm text-body-sm text-text-muted hover:bg-surface-alt hover:text-text transition-colors duration-150" href="#">活動管理</a>
+<a class="px-3 py-2 rounded-lg font-body-sm text-body-sm text-text-muted hover:bg-surface-alt hover:text-text transition-colors duration-150" href="#">報名名冊</a>
+<a class="px-3 py-2 rounded-lg font-body-sm text-body-sm text-text-muted hover:bg-surface-alt hover:text-text transition-colors duration-150" href="#">社員名冊</a>
+<a class="px-3 py-2 font-body-sm text-body-sm text-primary border-b-2 border-primary pb-1 font-semibold transition-colors duration-150 flex items-center h-full" href="#">財務對帳</a>
+<a class="px-3 py-2 rounded-lg font-body-sm text-body-sm text-text-muted hover:bg-surface-alt hover:text-text transition-colors duration-150" href="#">裝備借用</a>
+<a class="px-3 py-2 rounded-lg font-body-sm text-body-sm text-text-muted hover:bg-surface-alt hover:text-text transition-colors duration-150" href="#">裝備庫存</a>
+</nav>
+<!-- Officer Profile Pill -->
+<div class="flex items-center gap-3 shrink-0">
+<div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-alt border border-border">
+<div class="w-6 h-6 rounded-full bg-primary text-on-primary flex items-center justify-center font-label text-label">林</div>
+<span class="font-body-sm text-body-sm text-text">林小山 · 財務長</span>
+</div>
+</div>
+</div>
+</header>
+<!-- Main Workspace -->
+<main class="flex-1 w-full max-w-7xl mx-auto px-6 py-6 space-y-6">
+<!-- Page Header & Export Actions -->
+<section class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+<div>
+<h1 class="font-headline-lg text-headline-lg text-text">財務報表與走勢分析</h1>
+<p class="font-body text-body text-text-muted mt-1">活動收支核銷進度與全社財務視覺化</p>
+</div>
+<div class="flex items-center gap-2.5 no-print">
+<button class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface border border-border font-body-sm text-body-sm text-text hover:bg-surface-alt transition-colors duration-150" onclick="showToast('已匯出 113-2 財務報表 CSV 檔案')">
+<span class="material-symbols-outlined text-text-muted" data-icon="download">download</span>
+<span>匯出 CSV</span>
+</button>
+<button class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface border border-border font-body-sm text-body-sm text-text hover:bg-surface-alt transition-colors duration-150" onclick="window.print()">
+<span class="material-symbols-outlined text-text-muted" data-icon="print">print</span>
+<span>友善列印 / PDF</span>
+</button>
+</div>
+</section>
+<!-- Mode Switcher & Global Filter Bar -->
+<section class="bg-surface border border-border rounded-xl p-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+<!-- Segmented Tab Switcher -->
+<div class="inline-flex items-center p-1 rounded-xl bg-surface-alt border border-border self-start">
+<button class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg font-body-sm text-body-sm text-text-muted hover:text-text transition-colors duration-150" type="button">
+<span class="material-symbols-outlined" data-icon="bar_chart">bar_chart</span>
+<span>活動 / 專題明細</span>
+</button>
+<button class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg font-body-sm text-body-sm bg-surface text-primary border border-border shadow-sm font-semibold transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-primary" data-icon="trending_up">trending_up</span>
+<span>全社綜合走勢</span>
+</button>
+</div>
+<!-- Inline Filter Controls -->
+<div class="flex flex-wrap items-center gap-4">
+<div class="flex items-center gap-2">
+<label class="font-label text-label text-text-muted whitespace-nowrap" for="semester-select">學期篩選</label>
+<select class="rounded-xl border border-border-light bg-surface px-3 py-1.5 font-body-sm text-body-sm text-text focus:border-primary focus:ring-1 focus:ring-primary" id="semester-select">
+<option selected="">113 學年度第 2 學期 (113-2)</option>
+<option>113 學年度第 1 學期 (113-1)</option>
+<option>112 學年度第 2 學期 (112-2)</option>
+</select>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-label text-label text-text-muted whitespace-nowrap">自訂起訖</span>
+<div class="flex items-center gap-1.5">
+<input class="rounded-xl border border-border-light bg-surface px-2.5 py-1.5 font-body-sm text-body-sm text-text tabular-nums focus:border-primary focus:ring-1 focus:ring-primary" type="date" value="2025-02-01"/>
+<span class="font-body-sm text-body-sm text-text-muted">至</span>
+<input class="rounded-xl border border-border-light bg-surface px-2.5 py-1.5 font-body-sm text-body-sm text-text tabular-nums focus:border-primary focus:ring-1 focus:ring-primary" type="date" value="2025-07-31"/>
+</div>
+</div>
+</div>
+</section>
+<!-- 3-Column KPI Summary Row -->
+<section class="grid grid-cols-1 md:grid-cols-3 gap-6">
+<!-- KPI Card 1 -->
+<div class="bg-surface border border-border rounded-xl p-5 flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label text-label text-text-muted">實收已核銷總額</span>
+<span class="material-symbols-outlined text-primary" data-icon="check_circle">check_circle</span>
+</div>
+<div class="mt-3 font-kpi-value text-kpi-value text-primary tabular-nums">NT$ 186,500</div>
+<div class="mt-1.5 font-label text-label text-text-muted font-normal">已入帳之有效收益</div>
+</div>
+<!-- KPI Card 2 -->
+<div class="bg-surface border border-border rounded-xl p-5 flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label text-label text-text-muted">待確認與待繳款項</span>
+<span class="material-symbols-outlined text-warning" data-icon="pending_actions">pending_actions</span>
+</div>
+<div class="mt-3 font-kpi-value text-kpi-value text-warning tabular-nums">NT$ 24,200</div>
+<div class="mt-1.5 font-label text-label text-text-muted font-normal">尚在對帳或待繳流程中</div>
+</div>
+<!-- KPI Card 3 -->
+<div class="bg-surface border border-border rounded-xl p-5 flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label text-label text-text-muted">篩選紀錄總數</span>
+<span class="material-symbols-outlined text-text-muted" data-icon="receipt_long">receipt_long</span>
+</div>
+<div class="mt-3 font-kpi-value text-kpi-value text-text tabular-nums">128 筆</div>
+<div class="mt-1.5 font-label text-label text-text-muted font-normal">符合日期篩選條件項目</div>
+</div>
+</section>
+<!-- 2-Column Analytics Workspace (5:7 Split) -->
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+<!-- Left Card: 類別收支分佈 (5 cols) -->
+<div class="lg:col-span-5 bg-surface border border-border rounded-xl p-6 flex flex-col justify-between">
+<div class="flex items-center justify-between mb-6">
+<h2 class="font-headline-md text-headline-md text-text">類別收支分佈</h2>
+<span class="font-label text-label text-text-muted">113-2 學期累計</span>
+</div>
+<!-- Donut Chart -->
+<div class="relative flex items-center justify-center my-2">
+<svg class="w-52 h-52 -rotate-90" viewbox="0 0 220 220">
+<!-- Background track -->
+<circle cx="110" cy="110" fill="none" r="82" stroke="#F1F5F9" stroke-width="24"></circle>
+<!-- 活動報名: 60.9% -> circumference = 2 * pi * 82 = 515.22; 60.9% = 313.77 -->
+<circle cx="110" cy="110" fill="none" r="82" stroke="#006948" stroke-dasharray="313.77 515.22" stroke-dashoffset="0" stroke-width="24"></circle>
+<!-- 裝備租借: 18.3% -> 94.28 -->
+<circle cx="110" cy="110" fill="none" r="82" stroke="#0051d5" stroke-dasharray="94.28 515.22" stroke-dashoffset="-313.77" stroke-width="24"></circle>
+<!-- 社籍社費: 15.2% -> 78.31 -->
+<circle cx="110" cy="110" fill="none" r="82" stroke="#D97706" stroke-dasharray="78.31 515.22" stroke-dashoffset="-408.05" stroke-width="24"></circle>
+<!-- 一般款項: 5.6% -> 28.85 -->
+<circle cx="110" cy="110" fill="none" r="82" stroke="#64748B" stroke-dasharray="28.85 515.22" stroke-dashoffset="-486.36" stroke-width="24"></circle>
+</svg>
+<div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+<span class="font-headline-md text-headline-md text-text tabular-nums font-bold">NT$ 210,700</span>
+<span class="font-label text-label text-text-muted mt-0.5 font-normal">全社款項分佈</span>
+</div>
+</div>
+<!-- Structured Vertical Legend -->
+<div class="mt-6 pt-4 border-t border-border space-y-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<span class="w-2.5 h-2.5 rounded-full bg-primary shrink-0"></span>
+<span class="font-body-sm text-body-sm text-text">活動報名</span>
+</div>
+<span class="font-body-sm text-body-sm text-text tabular-nums">NT$ 128,400 · <span class="text-text-muted">60.9%</span></span>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary shrink-0"></span>
+<span class="font-body-sm text-body-sm text-text">裝備租借</span>
+</div>
+<span class="font-body-sm text-body-sm text-text tabular-nums">NT$ 38,600 · <span class="text-text-muted">18.3%</span></span>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<span class="w-2.5 h-2.5 rounded-full bg-warning shrink-0"></span>
+<span class="font-body-sm text-body-sm text-text">社籍社費</span>
+</div>
+<span class="font-body-sm text-body-sm text-text tabular-nums">NT$ 32,000 · <span class="text-text-muted">15.2%</span></span>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<span class="w-2.5 h-2.5 rounded-full bg-text-muted shrink-0"></span>
+<span class="font-body-sm text-body-sm text-text">一般款項</span>
+</div>
+<span class="font-body-sm text-body-sm text-text tabular-nums">NT$ 11,700 · <span class="text-text-muted">5.6%</span></span>
+</div>
+</div>
+</div>
+<!-- Right Card: 月度營收歷史走勢 (7 cols) -->
+<div class="lg:col-span-7 bg-surface border border-border rounded-xl p-6 flex flex-col justify-between">
+<div class="flex items-center justify-between mb-6">
+<div>
+<h2 class="font-headline-md text-headline-md text-text">月度營收歷史走勢</h2>
+<p class="font-label text-label text-text-muted font-normal mt-0.5">每月實收已核銷金額趨勢 (2025-02 至 2025-07)</p>
+</div>
+<div class="flex items-center gap-4 font-label text-label text-text-muted">
+<span class="inline-flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-sm bg-primary-fixed"></span>
+<span>月度實收</span>
+</span>
+<span class="inline-flex items-center gap-1.5">
+<span class="w-3 h-0.5 bg-primary"></span>
+<span>走勢線</span>
+</span>
+</div>
+</div>
+<!-- Bar + Line Chart SVG -->
+<div class="relative w-full pt-8 pb-2">
+<!-- Floating Peak Tooltip -->
+<div class="absolute top-0 left-[41%] -translate-x-1/2 z-10 px-2.5 py-1 rounded-lg bg-text text-surface font-label text-label tabular-nums shadow-sm whitespace-nowrap pointer-events-none">
+            2025-04: NT$ 46,200
+          </div>
+<svg class="w-full h-64 overflow-visible" viewbox="0 0 640 240">
+<!-- Horizontal Gridlines & Y-Axis Ticks (0 to 50,000) -->
+<!-- 50k: y=20, 40k: y=60, 30k: y=100, 20k: y=140, 10k: y=180, 0: y=220 -->
+<g class="text-text-muted" font-family="Inter, sans-serif" font-size="11">
+<line stroke="#E2E8F0" stroke-dasharray="3 3" x1="64" x2="620" y1="20" y2="20"></line>
+<text fill="#64748B" text-anchor="end" x="54" y="24">50,000</text>
+<line stroke="#E2E8F0" stroke-dasharray="3 3" x1="64" x2="620" y1="60" y2="60"></line>
+<text fill="#64748B" text-anchor="end" x="54" y="64">40,000</text>
+<line stroke="#E2E8F0" stroke-dasharray="3 3" x1="64" x2="620" y1="100" y2="100"></line>
+<text fill="#64748B" text-anchor="end" x="54" y="104">30,000</text>
+<line stroke="#E2E8F0" stroke-dasharray="3 3" x1="64" x2="620" y1="140" y2="140"></line>
+<text fill="#64748B" text-anchor="end" x="54" y="144">20,000</text>
+<line stroke="#E2E8F0" stroke-dasharray="3 3" x1="64" x2="620" y1="180" y2="180"></line>
+<text fill="#64748B" text-anchor="end" x="54" y="184">10,000</text>
+<line stroke="#CBD5E1" x1="64" x2="620" y1="220" y2="220"></line>
+<text fill="#64748B" text-anchor="end" x="54" y="224">0</text>
+</g>
+<!-- Vertical Bars -->
+<!-- Scale: 50,000 = 200px height (y=220 - val/250) -->
+<!-- 2025-02: 18,000 -> h=72, y=148, x=90 -->
+<rect class="hover:opacity-80 transition-opacity" fill="#85f8c4" height="72" rx="4" width="40" x="92" y="148"></rect>
+<!-- 2025-03: 34,500 -> h=138, y=82, x=182 -->
+<rect class="hover:opacity-80 transition-opacity" fill="#85f8c4" height="138" rx="4" width="40" x="184" y="82"></rect>
+<!-- 2025-04: 46,200 (Peak) -> h=184.8, y=35.2, x=274 -->
+<rect class="hover:opacity-90 transition-opacity" fill="#006948" height="184.8" rx="4" width="40" x="276" y="35.2"></rect>
+<!-- 2025-05: 28,800 -> h=115.2, y=104.8, x=366 -->
+<rect class="hover:opacity-80 transition-opacity" fill="#85f8c4" height="115.2" rx="4" width="40" x="368" y="104.8"></rect>
+<!-- 2025-06: 39,000 -> h=156, y=64, x=458 -->
+<rect class="hover:opacity-80 transition-opacity" fill="#85f8c4" height="156" rx="4" width="40" x="460" y="64"></rect>
+<!-- 2025-07: 20,000 -> h=80, y=140, x=550 -->
+<rect class="hover:opacity-80 transition-opacity" fill="#85f8c4" height="80" rx="4" width="40" x="552" y="140"></rect>
+<!-- Smooth Trend Line Overlay -->
+<!-- Centers: 112, 204, 296, 388, 480, 572 -->
+<path d="M 112 148 C 148 148, 168 82, 204 82 C 240 82, 260 35.2, 296 35.2 C 332 35.2, 352 104.8, 388 104.8 C 424 104.8, 444 64, 480 64 C 516 64, 536 140, 572 140" fill="none" stroke="#006948" stroke-linecap="round" stroke-width="2.5"></path>
+<!-- Data Points -->
+<circle cx="112" cy="148" fill="#FFFFFF" r="4" stroke="#006948" stroke-width="2"></circle>
+<circle cx="204" cy="82" fill="#FFFFFF" r="4" stroke="#006948" stroke-width="2"></circle>
+<circle cx="296" cy="35.2" fill="#006948" r="5.5" stroke="#FFFFFF" stroke-width="2"></circle>
+<circle cx="388" cy="104.8" fill="#FFFFFF" r="4" stroke="#006948" stroke-width="2"></circle>
+<circle cx="480" cy="64" fill="#FFFFFF" r="4" stroke="#006948" stroke-width="2"></circle>
+<circle cx="572" cy="140" fill="#FFFFFF" r="4" stroke="#006948" stroke-width="2"></circle>
+<!-- X-Axis Month Labels -->
+<g fill="#64748B" font-family="Inter, sans-serif" font-size="12">
+<text text-anchor="middle" x="112" y="238">2025-02</text>
+<text text-anchor="middle" x="204" y="238">2025-03</text>
+<text fill="#0F172A" font-weight="600" text-anchor="middle" x="296" y="238">2025-04</text>
+<text text-anchor="middle" x="388" y="238">2025-05</text>
+<text text-anchor="middle" x="480" y="238">2025-06</text>
+<text text-anchor="middle" x="572" y="238">2025-07</text>
+</g>
+</svg>
+</div>
+</div>
+</section>
+</main>
+<!-- Subtle Toast Notification -->
+<div class="fixed bottom-6 right-6 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-xl bg-text text-surface font-body-sm text-body-sm shadow-md" id="toast">
+<span class="material-symbols-outlined text-primary-fixed" data-icon="check_circle">check_circle</span>
+<span id="toast-msg"></span>
+</div>
+<script>
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const msg = document.getElementById('toast-msg');
+      msg.textContent = message;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2600);
+    }
+  </script>
+</body></html>

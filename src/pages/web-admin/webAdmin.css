@@ -2211,6 +2211,12 @@ input[type="checkbox"].wa-checkbox:indeterminate::after {
   white-space: nowrap;
 }
 
+.wa-donut-legend-amount {
+  font-size: 0.76rem;
+  color: var(--wa-text-muted);
+  white-space: nowrap;
+}
+
 .wa-donut-legend-pct {
   color: var(--wa-text-subtle);
   font-size: 0.75rem;
@@ -2531,222 +2537,8 @@ input[type="checkbox"].wa-checkbox:indeterminate::after {
 }
 
 /* ============================================================================
-   國立臺灣科技大學登山社 - 右側滑出式財務報表抽屜 (FinanceReportDrawer)
-   支援活動專案明細 (Mode A) 與全社綜合走勢 (Mode B)、篩選與列印視圖
+   國立臺灣科技大學登山社 - 內嵌待核帳與催繳名冊區塊樣式
    ============================================================================ */
-
-.wa-finance-report-drawer {
-  max-width: 560px;
-  width: 100%;
-}
-
-.wa-report-tab-bar {
-  display: flex;
-  gap: 8px;
-  padding: 12px 24px 0 24px;
-  background-color: var(--wa-surface);
-  border-bottom: 1px solid var(--wa-border);
-}
-
-.wa-report-tab-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 16px;
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: var(--wa-text-muted);
-  background: transparent;
-  border: none;
-  border-bottom: 2px solid transparent;
-  cursor: pointer;
-  transition: all 0.15s ease-in-out;
-}
-
-.wa-report-tab-btn:hover {
-  color: var(--wa-text);
-}
-
-.wa-report-tab-btn.active {
-  color: var(--wa-primary);
-  border-bottom-color: var(--wa-primary);
-}
-
-.wa-report-filter-bar {
-  padding: 12px 24px;
-  background-color: var(--wa-surface-alt, #f8fafc);
-  border-bottom: 1px solid var(--wa-border);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.wa-report-filter-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-}
-
-.wa-report-filter-item {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  flex: 1;
-  min-width: 140px;
-}
-
-.wa-report-filter-label {
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  color: var(--wa-text-muted);
-  letter-spacing: 0.03em;
-}
-
-.wa-report-select,
-.wa-report-date-input {
-  font-size: 0.82rem;
-  padding: 6px 10px;
-  height: 34px;
-}
-
-.wa-report-date-inputs {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-}
-
-.wa-report-date-inputs .wa-report-date-input {
-  flex: 1;
-  min-width: 0;
-}
-
-.wa-report-date-separator {
-  color: var(--wa-text-muted);
-  font-size: 0.82rem;
-  flex-shrink: 0;
-}
-
-.wa-report-actions-row {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 2px;
-}
-
-.wa-report-action-btn {
-  font-size: 0.8rem;
-  padding: 6px 12px;
-  height: 32px;
-}
-
-.wa-report-body {
-  padding: 20px 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.wa-report-mode-container {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.wa-report-event-selector-card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 12px 16px;
-  background-color: var(--wa-surface-alt, #f8fafc);
-  border: 1px solid var(--wa-border);
-  border-radius: 8px;
-}
-
-.wa-report-section-label {
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--wa-text-muted);
-}
-
-.wa-report-kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-}
-
-@media (min-width: 500px) {
-  .wa-report-kpi-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-.wa-report-kpi-card {
-  padding: 12px 14px;
-  border-radius: 8px;
-  background-color: var(--wa-surface);
-  border: 1px solid var(--wa-border);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.wa-report-kpi-title {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--wa-text-muted);
-}
-
-.wa-report-kpi-value {
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: var(--wa-text);
-}
-
-.wa-report-kpi-sub {
-  font-size: 0.7rem;
-  color: var(--wa-text-muted);
-}
-
-.wa-report-kpi-card.wa-report-kpi-success .wa-report-kpi-value {
-  color: var(--wa-primary, #059669);
-}
-
-.wa-report-kpi-card.wa-report-kpi-warning .wa-report-kpi-value {
-  color: #d97706;
-}
-
-.wa-report-roster-section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: 6px;
-  padding-top: 14px;
-  border-top: 1px solid var(--wa-border);
-}
-
-.wa-report-roster-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.wa-report-roster-title {
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--wa-text);
-  margin: 0;
-}
-
-.wa-report-roster-sub {
-  font-size: 0.75rem;
-  color: var(--wa-text-muted);
-  margin-top: 2px;
-}
 
 .wa-report-empty-roster {
   text-align: center;
@@ -2757,66 +2549,10 @@ input[type="checkbox"].wa-checkbox:indeterminate::after {
   color: var(--wa-text-muted);
 }
 
-.wa-report-roster-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.wa-report-roster-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 14px;
-  background-color: var(--wa-surface);
-  border: 1px solid var(--wa-border);
-  border-radius: 8px;
-  transition: border-color 0.15s ease-in-out;
-}
-
-.wa-report-roster-item:hover {
-  border-color: rgba(5, 150, 105, 0.4);
-}
-
-.wa-report-roster-info {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  flex: 1;
-  min-width: 0;
-}
-
-.wa-report-roster-name-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .wa-report-roster-name {
   font-weight: 700;
   font-size: 0.9rem;
   color: var(--wa-text);
-}
-
-.wa-report-roster-detail-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.75rem;
-  color: var(--wa-text-muted);
-  flex-wrap: wrap;
-}
-
-.wa-report-roster-note {
-  max-width: 200px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.wa-report-roster-action {
-  flex-shrink: 0;
 }
 
 .wa-report-reminder-btn {
@@ -2829,44 +2565,6 @@ input[type="checkbox"].wa-checkbox:indeterminate::after {
 
 .wa-report-reminder-btn:hover {
   background-color: rgba(217, 119, 6, 0.08);
-}
-
-/* 友善列印視圖 (Print Styles) - 僅在財務報表抽屜開啟時生效，防止影響其他頁面列印 */
-@media print {
-  body:has(.wa-finance-report-drawer) * {
-    visibility: hidden;
-  }
-  body:has(.wa-finance-report-drawer) .wa-finance-report-drawer,
-  body:has(.wa-finance-report-drawer) .wa-finance-report-drawer * {
-    visibility: visible;
-  }
-  body:has(.wa-finance-report-drawer) .wa-finance-report-drawer {
-    position: absolute !important;
-    left: 0 !important;
-    top: 0 !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    height: auto !important;
-    box-shadow: none !important;
-    border: none !important;
-    border-radius: 0 !important;
-    background: #ffffff !important;
-    color: #000000 !important;
-  }
-  body:has(.wa-finance-report-drawer) .wa-drawer-backdrop {
-    position: static !important;
-    background: transparent !important;
-    backdrop-filter: none !important;
-    padding: 0 !important;
-  }
-  body:has(.wa-finance-report-drawer) .wa-drawer-close-btn,
-  body:has(.wa-finance-report-drawer) .wa-no-print {
-    display: none !important;
-  }
-  body:has(.wa-finance-report-drawer) .wa-drawer-body {
-    overflow: visible !important;
-    padding: 0 !important;
-  }
 }
 
 /* ============================================================================
@@ -5005,4 +4703,876 @@ input[type="checkbox"].wa-checkbox:indeterminate::after {
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+/* ============================================================================
+   財務報表與對帳工作台升級樣式 (WebAdminFinance + VerifyDrawer + ExportPreview)
+   ============================================================================ */
+
+.wa-tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.wa-tag-general {
+  background-color: #f1f5f9;
+  color: #475569;
+  border: 1px solid var(--wa-border);
+}
+
+/* 頂部單行控制列 */
+.wa-finance-control-bar {
+  background-color: var(--wa-surface);
+  border: 1px solid var(--wa-border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.wa-finance-control-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.wa-finance-control-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.wa-segmented-control {
+  display: inline-flex;
+  align-items: center;
+  background-color: var(--wa-surface-alt);
+  border: 1px solid var(--wa-border);
+  border-radius: 6px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.wa-segmented-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 4px;
+  border: none;
+  background: transparent;
+  color: var(--wa-text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.14s ease;
+}
+
+.wa-segmented-btn:hover {
+  color: var(--wa-text);
+}
+
+.wa-segmented-btn.active {
+  background-color: var(--wa-surface);
+  color: var(--wa-text);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.wa-control-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wa-control-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--wa-text-muted);
+  white-space: nowrap;
+}
+
+.wa-control-select {
+  padding: 5px 30px 5px 10px !important;
+  font-size: 0.8rem;
+  height: 32px;
+  min-width: 140px;
+}
+
+.wa-control-scope .wa-control-select {
+  min-width: 210px;
+  max-width: 290px;
+}
+
+.wa-control-date-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wa-control-date {
+  padding: 4px 8px;
+  font-size: 0.8rem;
+  height: 32px;
+  width: 132px;
+}
+
+.wa-control-icon-btn {
+  padding: 6px 8px;
+  height: 32px;
+}
+
+/* 4 欄式 KPI 摘要列 */
+.wa-finance-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 1024px) {
+  .wa-finance-kpi-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .wa-finance-kpi-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.wa-finance-kpi-card {
+  background-color: var(--wa-surface);
+  border: 1px solid var(--wa-border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+}
+
+.wa-finance-kpi-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--wa-text-muted);
+}
+
+.wa-finance-kpi-val {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--wa-text);
+  line-height: 1.25;
+}
+
+.wa-finance-kpi-card.is-success .wa-finance-kpi-val {
+  color: var(--wa-primary);
+}
+
+.wa-finance-kpi-card.is-warning .wa-finance-kpi-val {
+  color: var(--wa-warning);
+}
+
+.wa-finance-kpi-sub {
+  font-size: 0.75rem;
+  color: var(--wa-text-muted);
+}
+
+/* 雙欄分析圖表區 */
+.wa-finance-charts-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 960px) {
+  .wa-finance-charts-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 底部卡片與雙視圖切換 */
+.wa-finance-bottom-card {
+  background-color: var(--wa-surface);
+  border: 1px solid var(--wa-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.wa-finance-bottom-header {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--wa-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.wa-finance-bottom-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--wa-text);
+}
+
+.wa-finance-bottom-sub {
+  font-size: 0.78rem;
+  color: var(--wa-text-muted);
+  margin-top: 2px;
+}
+
+.wa-finance-bottom-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.wa-batch-roster-bar {
+  padding: 10px 18px;
+  background-color: #f8fafc;
+  border-bottom: 1px solid var(--wa-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.wa-inline-roster-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.wa-inline-roster-row {
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--wa-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  transition: background-color 0.14s ease;
+}
+
+.wa-inline-roster-row:last-child {
+  border-bottom: none;
+}
+
+.wa-inline-roster-row:hover {
+  background-color: #f8fafc;
+}
+
+.wa-inline-roster-row.selected {
+  background-color: rgba(5, 150, 105, 0.05);
+}
+
+.wa-inline-roster-main {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+
+.wa-inline-roster-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.wa-inline-table-wrap .web-admin-toolbar {
+  border: none;
+  border-bottom: 1px solid var(--wa-border);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* 匯出報表預覽彈窗 (FinanceExportPreviewModal) */
+.wa-export-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(2px);
+  z-index: 1050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.wa-export-modal {
+  width: 100%;
+  max-width: 880px;
+  max-height: 90vh;
+  background-color: var(--wa-surface);
+  border: 1px solid var(--wa-border);
+  border-radius: 12px;
+  box-shadow: 0 20px 35px rgba(15, 23, 42, 0.2);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.wa-export-modal-header {
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--wa-border);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.wa-export-modal-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--wa-text);
+}
+
+.wa-export-modal-sub {
+  font-size: 0.8rem;
+  color: var(--wa-text-muted);
+  margin-top: 3px;
+}
+
+.wa-export-modal-bar {
+  padding: 12px 22px;
+  background-color: #f8fafc;
+  border-bottom: 1px solid var(--wa-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.wa-export-meta-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wa-export-cols-section {
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--wa-border);
+}
+
+.wa-export-section-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--wa-text);
+  margin-bottom: 10px;
+}
+
+.wa-export-cols-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.wa-export-col-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--wa-border-light);
+  background-color: var(--wa-surface);
+  color: var(--wa-text-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.wa-export-col-chip.checked {
+  border-color: rgba(5, 150, 105, 0.35);
+  background-color: #f0fdf4;
+  color: var(--wa-text);
+  font-weight: 600;
+}
+
+.wa-export-chip-box {
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+  border: 1px solid var(--wa-border-light);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #ffffff;
+}
+
+.wa-export-col-chip.checked .wa-export-chip-box {
+  background-color: var(--wa-primary);
+  border-color: var(--wa-primary);
+  color: #ffffff;
+}
+
+.wa-export-preview-section {
+  padding: 14px 22px;
+  overflow: auto;
+  flex: 1;
+}
+
+.wa-export-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  gap: 8px;
+}
+
+.wa-export-preview-hint {
+  font-size: 0.76rem;
+  color: var(--wa-text-muted);
+}
+
+.wa-export-table-wrap {
+  border: 1px solid var(--wa-border);
+  border-radius: 8px;
+  overflow: auto;
+}
+
+.wa-export-preview-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.wa-export-preview-table th {
+  background-color: #f8fafc;
+  color: #475569;
+  font-weight: 600;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--wa-border);
+}
+
+.wa-export-preview-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--wa-border);
+  color: var(--wa-text);
+}
+
+.wa-export-preview-table tr:last-child td {
+  border-bottom: none;
+}
+
+.wa-export-print-info {
+  padding: 36px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.wa-export-modal-footer {
+  padding: 14px 22px;
+  background-color: #f8fafc;
+  border-top: 1px solid var(--wa-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.wa-export-bom-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--wa-text-muted);
+}
+
+/* 極簡右側核銷抽屜 (FinanceVerifyDrawer) */
+.wa-zoom-controls {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--wa-border-light);
+  border-radius: 6px;
+  background-color: var(--wa-surface);
+  overflow: hidden;
+}
+
+.wa-zoom-btn {
+  border: none;
+  background: transparent;
+  padding: 4px 6px;
+  cursor: pointer;
+  color: var(--wa-text-muted);
+  display: inline-flex;
+  align-items: center;
+}
+
+.wa-zoom-btn:hover {
+  background-color: var(--wa-surface-alt);
+  color: var(--wa-text);
+}
+
+.wa-zoom-label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 0 6px;
+  color: var(--wa-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.wa-order-id-chip {
+  font-family: monospace;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background-color: var(--wa-surface-alt);
+  border: 1px solid var(--wa-border);
+  color: var(--wa-text-muted);
+}
+
+.wa-verify-drawer-body {
+  gap: 16px;
+  padding: 20px 24px;
+}
+
+.wa-crosscheck-strip {
+  display: flex;
+  align-items: stretch;
+  background-color: #f8fafc;
+  border: 1px solid var(--wa-border);
+  border-radius: 8px;
+  padding: 12px 16px;
+  gap: 16px;
+}
+
+.wa-crosscheck-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wa-crosscheck-divider {
+  width: 1px;
+  background-color: var(--wa-border);
+}
+
+.wa-crosscheck-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--wa-text-muted);
+}
+
+.wa-crosscheck-value {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--wa-text);
+}
+
+.wa-kv-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--wa-border);
+}
+
+.wa-kv-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--wa-border);
+  font-size: 0.85rem;
+}
+
+.wa-kv-key {
+  color: var(--wa-text-muted);
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.wa-kv-val {
+  color: var(--wa-text);
+  text-align: right;
+  word-break: break-word;
+}
+
+.wa-avatar-initial {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background-color: var(--wa-primary);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wa-inline-link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--wa-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.wa-inline-link-btn:hover {
+  text-decoration: underline;
+}
+
+.wa-verify-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.wa-five-state-bar {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  background-color: var(--wa-surface-alt);
+  border: 1px solid var(--wa-border);
+  border-radius: 8px;
+  padding: 4px;
+}
+
+@media (max-width: 640px) {
+  .wa-five-state-bar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.wa-five-state-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 7px 6px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--wa-text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.14s ease;
+}
+
+.wa-five-state-btn:hover {
+  color: var(--wa-text);
+}
+
+.wa-five-state-btn.active {
+  background-color: var(--wa-surface);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.wa-five-state-btn.active.is-success {
+  color: #047857;
+  border-color: rgba(5, 150, 105, 0.35);
+}
+
+.wa-five-state-btn.active.is-warning {
+  color: #b45309;
+  border-color: rgba(217, 119, 6, 0.35);
+}
+
+.wa-five-state-btn.active.is-danger {
+  color: #b91c1c;
+  background-color: #fef2f2;
+  border-color: rgba(220, 38, 38, 0.35);
+}
+
+.wa-five-state-btn.active.is-info {
+  color: #1d4ed8;
+  background-color: #eff6ff;
+  border-color: rgba(37, 99, 235, 0.35);
+}
+
+.wa-five-state-btn.active.is-neutral {
+  color: var(--wa-text);
+  border-color: var(--wa-border-light);
+}
+
+.wa-contextual-panel {
+  border-radius: 8px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.wa-contextual-danger {
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+}
+
+.wa-contextual-neutral {
+  background-color: var(--wa-surface-alt, #f8fafc);
+  border: 1px solid var(--wa-border);
+}
+
+.wa-contextual-info {
+  background-color: #eff6ff;
+  border: 1px solid #bfdbfe;
+}
+
+.wa-reason-chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wa-reason-chip {
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  color: var(--wa-text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wa-reason-chip.active {
+  background-color: #991b1b;
+  border-color: #991b1b;
+  color: #ffffff;
+}
+
+.wa-actual-amount-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.wa-diff-pill {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 4px;
+}
+
+.wa-diff-pill.short {
+  background-color: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
+}
+
+.wa-diff-pill.over {
+  background-color: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fcd34d;
+}
+
+.wa-diff-pill.match {
+  background-color: #dcfce7;
+  color: #047857;
+  border: 1px solid #86efac;
+}
+
+.wa-inline-checkbox-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--wa-text);
+  cursor: pointer;
+}
+
+.wa-refund-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.wa-field-hint {
+  font-size: 0.74rem;
+  color: var(--wa-text-muted);
+}
+
+.wa-refund-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 6px;
+  border: 1px dashed #93c5fd;
+  background-color: #ffffff;
+  color: #1d4ed8;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wa-refund-upload-btn:hover {
+  background-color: #f8fafc;
+}
+
+.wa-refund-proof-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid #bfdbfe;
+  background-color: #ffffff;
+}
+
+.wa-refund-proof-url {
+  font-size: 0.78rem;
+  font-family: monospace;
+  color: var(--wa-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wa-inline-error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--wa-danger);
+  font-weight: 600;
+}
+
+.wa-notify-checkbox-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--wa-border);
+  border-radius: 8px;
+  background-color: #ffffff;
+  cursor: pointer;
+}
+
+.wa-notify-checkbox-card .wa-checkbox {
+  margin-top: 2px;
+}
+
+@media print {
+  body:has(.wa-finance-control-bar) .web-admin-header,
+  body:has(.wa-finance-control-bar) .wa-no-print {
+    display: none !important;
+  }
 }

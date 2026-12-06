@@ -11,7 +11,7 @@ import {
   fetchFinanceItemsFromSupabase,
   updatePaymentAndLinkedStatusInSupabase
 } from '../utils/supabaseClient';
-import type { AdminFinanceItem } from '../types/admin';
+import type { AdminFinanceItem, FinancePaymentStatus } from '../types/admin';
 import { NotionFilterBar, type FilterGroup, type SortOption } from '../components/admin/NotionFilterBar';
 import { AdminSubNav } from '../components/admin/AdminSubNav';
 import { MemberProfileModal } from '../components/admin/MemberProfileModal';
@@ -40,7 +40,7 @@ export default function AdminFinance({ userId }: { userId?: string }) {
 
   // 詳細對帳彈窗
   const [selectedItem, setSelectedItem] = useState<AdminFinanceItem | null>(null);
-  const [editStatus, setEditStatus] = useState<'待繳費 Unpaid' | '待確認 Checking' | '已核銷 Confirmed'>('待確認 Checking');
+  const [editStatus, setEditStatus] = useState<FinancePaymentStatus>('待確認 Checking');
   const [editNotificationStatus, setEditNotificationStatus] = useState<'未通知' | '已通知'>('未通知');
   const [officerNotes, setOfficerNotes] = useState('');
   const [isSaving, setIsSaving] = useState(false);

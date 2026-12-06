@@ -132,6 +132,7 @@
 | `payment_status` | `payment_status_enum` | 是 | `'未繳費 Unpaid'` | 1. `已繳費 Paid`<br>2. `待確認 Checking`<br>3. `未繳費 Unpaid` | **活動繳費狀態** |
 | `notification_status` | `TEXT` | 是 | `'未發送'` | `未發送`, `已發送` | **LINE 推播通知發送狀態** |
 | `is_official_member_snapshot` | `BOOLEAN` | 否 | `FALSE` | `TRUE`, `FALSE` | **報名時社員身分快照** (享受社員價依據) |
+| `refund_needed` | `BOOLEAN` | 否 | `FALSE` | `TRUE`, `FALSE` | **是否待退款** (已繳費/待確認報名取消或異動後為 TRUE) |
 | `cancel_reason` | `TEXT` | 是 | NULL | - | **取消報名原因自述** |
 | `notes` | `TEXT` | 是 | NULL | - | **備註資訊** (如：【已繳費待退款】) |
 | `created_at` | `TIMESTAMPTZ` | 是 | `NOW()` | - | **報名登記時間** |
@@ -230,12 +231,21 @@
 | `target_type` | `TEXT` | 是 | NULL | `membership`, `event`, `loan`, `multi` | **關聯業務目標類型** |
 | `target_id` | `TEXT` | 是 | NULL | - | **目標編號** (活動 ID、租借單號或 NULL) |
 | `selected_ids` | `JSONB` | 是 | NULL | - | **多筆合併繳費時選取的項目代號陣列** |
-| `status` | `TEXT` | 否 | `'待確認 Checking'` | `待確認 Checking`<br>`已核銷 Confirmed`<br>`退件 Rejected` | **款項核銷審核狀態** (統一標準為 `已核銷 Confirmed`) |
+| `status` | `TEXT` | 否 | `'待確認 Checking'` | `待繳費 Unpaid`<br>`待確認 Checking`<br>`已核銷 Confirmed`<br>`繳費異常 Discrepancy`<br>`退件 Rejected`<br>`退款處理 Refund`<br>`已作廢 Voided` | **款項核銷審核狀態** (統一標準為 `已核銷 Confirmed`) |
 | `verify_token` | `TEXT` | 是 | NULL | - | **單鍵免登入核銷安全密鑰** (32位元隨機字串) |
 | `officer_notes` | `TEXT` | 是 | NULL | - | **幹部審核備註 / 退件原因** |
 | `confirmed_by` | `TEXT` | 是 | NULL | - | **核銷幹部身分 / 姓名** |
 | `confirmed_at` | `TIMESTAMPTZ` | 是 | NULL | - | **核銷確認時間** |
 | `notification_status` | `TEXT` | 是 | `'未通知'` | `未通知`, `已通知` | **核銷推播通知發送狀態** |
+| `actual_amount` | `INTEGER` | 是 | NULL | - | **實際入帳金額** (繳費異常對帳用) |
+| `discrepancy_reasons` | `JSONB` | 是 | `'[]'::jsonb` | - | **異常原因快捷標籤陣列** |
+| `discrepancy_note` | `TEXT` | 是 | NULL | - | **自訂異常原因或補充說明** |
+| `refund_status` | `TEXT` | 是 | NULL | `待退款 Refund Pending`<br>`已退款 Refunded` | **退款處理進度** |
+| `refund_amount` | `INTEGER` | 是 | NULL | - | **實退金額** (支援全額或部分退款) |
+| `refund_method` | `TEXT` | 是 | NULL | `銀行轉帳`, `現金` | **退款方式** |
+| `refund_reason` | `TEXT` | 是 | NULL | - | **退款原因說明** |
+| `refunded_at` | `TIMESTAMPTZ` | 是 | NULL | - | **完成退款時間** |
+| `refund_proof_url` | `TEXT` | 是 | NULL | - | **退款憑證截圖網址** (Google Drive) |
 | `notes` | `TEXT` | 是 | NULL | - | **申報備註** |
 | `created_at` | `TIMESTAMPTZ` | 是 | `NOW()` | - | **申報送出時間** |
 | `updated_at` | `TIMESTAMPTZ` | 是 | `NOW()` | - | **最後更新時間** |

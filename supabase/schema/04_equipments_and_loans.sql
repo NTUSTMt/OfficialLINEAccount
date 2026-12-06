@@ -417,8 +417,8 @@ BEGIN
         WHERE id = v_item.equipment_id;
     END LOOP;
 
-    -- 判斷是否需退款
-    IF v_loan.payment_status = '已繳費 Paid'::payment_status_enum THEN
+    -- 判斷是否需退款（含已繳費 Paid 與待確認 Checking）
+    IF v_loan.payment_status::text IN ('已繳費 Paid', '待確認 Checking') THEN
         v_refund_needed := TRUE;
     END IF;
 

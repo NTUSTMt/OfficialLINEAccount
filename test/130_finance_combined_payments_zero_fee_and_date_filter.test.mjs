@@ -5,40 +5,36 @@ import path from 'node:path';
 
 describe('130. 財務報表自訂日期排版修復、合併繳費依活動拆分計算與 0 元活動對帳清單 (v0.1.317)', () => {
   const rootDir = process.cwd();
-  const drawerTsxPath = path.join(rootDir, 'src', 'components', 'admin', 'FinanceReportDrawer.tsx');
   const webAdminCssPath = path.join(rootDir, 'src', 'pages', 'web-admin', 'webAdmin.css');
   const webAdminFinanceTsxPath = path.join(rootDir, 'src', 'pages', 'web-admin', 'WebAdminFinance.tsx');
   const supabaseClientTsPath = path.join(rootDir, 'src', 'utils', 'supabaseClient.ts');
   const adminRpcSqlPath = path.join(rootDir, 'supabase', 'admin_portal_rpc.sql');
 
-  it('1. 報表抽屜篩選列採固定上下分行排列，並包含專屬日期容器樣式防破圖', () => {
-    const drawerTsx = fs.readFileSync(drawerTsxPath, 'utf8');
+  it('1. 主控制列自訂日期篩選區具備專屬容器與排版樣式防破圖', () => {
+    const tsx = fs.readFileSync(webAdminFinanceTsxPath, 'utf8');
     const css = fs.readFileSync(webAdminCssPath, 'utf8');
 
-    // 檢查 CSS 類別宣告
-    assert.ok(css.includes('.wa-report-date-inputs'), '必須定義 .wa-report-date-inputs 樣式');
-    assert.ok(css.includes('.wa-report-date-separator'), '必須定義 .wa-report-date-separator 樣式');
-
-    // 檢查 Drawer JSX 結構為兩個分立的 wa-report-filter-row
-    assert.ok(drawerTsx.includes('className="wa-report-date-inputs"'), '自訂起訖必須使用 wa-report-date-inputs 容器');
-    assert.ok(drawerTsx.includes('className="wa-report-date-separator">至</span>'), '至分隔符號必須套用 wa-report-date-separator');
+    assert.ok(css.includes('.wa-control-date-pair'), '必須定義 .wa-control-date-pair 樣式');
+    assert.ok(css.includes('.wa-control-date'), '必須定義 .wa-control-date 樣式');
+    assert.ok(tsx.includes('className="wa-control-date-pair"'), '自訂起訖必須使用 wa-control-date-pair 容器');
   });
 
-  it('2. 財務報表 Mode A 活動明細支援合併繳費金額依活動拆分與 0 元活動達成率', () => {
-    const drawerTsx = fs.readFileSync(drawerTsxPath, 'utf8');
+  it('2. 財務儀表板 Mode A 活動明細支援合併繳費金額依活動拆分與 0 元活動達成率', () => {
+    const tsx = fs.readFileSync(webAdminFinanceTsxPath, 'utf8');
+    const utilsTs = fs.readFileSync(path.join(rootDir, 'src', 'utils', 'financeReportUtils.ts'), 'utf8');
 
-    // 檢查活動專案篩選之合併繳費拆分邏輯
-    assert.ok(drawerTsx.includes('const eventFee = parseEventFee(currentEvent)'), '必須讀取當前活動的標準定價');
-    assert.ok(drawerTsx.includes('amount: eventFee'), '合併繳費在該活動之金額必須拆分為該活動本身的費用');
-    assert.ok(drawerTsx.includes('is_combined: true'), '必須標記 is_combined 旗標');
-    assert.ok(drawerTsx.includes('combined_total: it.amount'), '必須保存原始合併總額');
+    assert.ok(tsx.includes('const eventFee = parseEventFee(selectedEvent)'), '必須讀取當前活動的標準定價');
+    assert.ok(tsx.includes('amount: eventFee'), '合併繳費在該活動之金額必須拆分為該活動本身的費用');
+    assert.ok(tsx.includes('is_combined: true'), '必須標記 is_combined 旗標');
+    assert.ok(tsx.includes('combined_total: p.amount'), '必須保存原始合併總額');
 
-    // 檢查 0 元活動達成率：當應收為 0 且無欠款時應為 100%
-    assert.ok(drawerTsx.includes('exp > 0 ? (conf / exp) * 100 : (unp === 0 && chk === 0) ? 100 : 0'), '0 元活動且無未繳待確認時達成率必須為 100%');
+    assert.ok(
+      utilsTs.includes('effectiveExpected > 0') && utilsTs.includes('pendingTotal === 0'),
+      '0 元活動且無未繳待確認時達成率必須為 100%'
+    );
 
-    // 檢查異常與未繳名冊中呈現合併總額說明
-    assert.ok(drawerTsx.includes('item.is_combined'), '名冊必須支援 is_combined 判定');
-    assert.ok(drawerTsx.includes('合併繳費，總額 NT$'), '名冊必須呈現合併繳費總額提示');
+    assert.ok(tsx.includes('item.is_combined'), '名冊必須支援 is_combined 判定');
+    assert.ok(tsx.includes('合併繳費，總額 NT$'), '名冊必須呈現合併繳費總額提示');
   });
 
   it('3. 財務管理總表 (WebAdminFinance) 篩選活動時同步拆分金額並標示合併總額', () => {

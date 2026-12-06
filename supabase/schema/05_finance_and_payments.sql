@@ -757,6 +757,7 @@ BEGIN
         FROM loans l
         LEFT JOIN members m ON l.line_user_id = m.line_user_id
         WHERE l.total_rent > 0
+          AND l.status NOT IN ('已取消 Cancelled', '已取消 (待退款)')
           AND l.payment_status != '已繳費 Paid'
           AND NOT EXISTS (
               SELECT 1 FROM payments p 
@@ -779,7 +780,12 @@ BEGIN
             NULL AS proof_image_url,
             'event' AS target_type,
             e.id AS target_id,
-            CASE WHEN s.payment_status = '待確認 Checking' THEN '待確認 Checking' ELSE '待繳費 Unpaid' END AS status,
+            CASE
+                WHEN COALESCE(s.refund_needed, FALSE) THEN '退款處理 Refund'
+                WHEN COALESCE(e.fee, 0) = 0 THEN '已核銷 Confirmed'
+                WHEN s.payment_status = '待確認 Checking' THEN '待確認 Checking'
+                ELSE '待繳費 Unpaid'
+            END AS status,
             CASE
                 WHEN COALESCE(e.fee, 0) = 0 THEN '已繳費 Paid'
                 ELSE s.payment_status::TEXT
@@ -794,20 +800,22 @@ BEGIN
         FROM event_signups s
         JOIN events e ON s.event_id = e.id
         LEFT JOIN members m ON s.line_user_id = m.line_user_id
-        WHERE (s.status = '正取 Confirmed' OR s.status = '正取（已繳費）Confirmed (Paid)')
-          AND (
-              COALESCE(e.fee, 0) = 0
-              OR (
-                  s.payment_status != '已繳費 Paid'
-                  AND NOT EXISTS (
-                      SELECT 1 FROM payments p 
-                      WHERE (
-                          (p.target_type = 'event' AND p.target_id = e.id)
-                          OR (p.selected_ids IS NOT NULL AND p.selected_ids ? ('act_' || e.id))
-                          OR (p.line_user_id = s.line_user_id AND p.type ILIKE '%' || e.title || '%')
-                      )
-                  )
-              )
+        WHERE (
+            COALESCE(s.refund_needed, FALSE)
+            OR (
+                (s.status = '正取 Confirmed' OR s.status = '正取（已繳費）Confirmed (Paid)')
+                AND (COALESCE(e.fee, 0) = 0 OR s.payment_status != '已繳費 Paid')
+            )
+        )
+          AND NOT EXISTS (
+              SELECT 1 FROM payments p 
+              WHERE p.status != '已作廢 Voided'
+                AND p.line_user_id = s.line_user_id
+                AND (
+                    (p.target_type = 'event' AND (p.target_id = e.id OR p.target_id = s.id))
+                    OR (p.selected_ids IS NOT NULL AND p.selected_ids ? ('act_' || e.id))
+                    OR (p.type ILIKE '%' || e.title || '%')
+                )
           )
     ) f_row;
 

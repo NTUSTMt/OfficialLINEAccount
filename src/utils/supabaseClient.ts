@@ -7,11 +7,13 @@ import type {
   MemberFullRecord,
   MemberActiveStats,
   AdminFinanceItem,
+  FinancePaymentStatus,
   NewPaymentRequest,
   AdminLoanItem,
   AdminInventoryItem,
   MemberTimelineRecord
 } from '../types/admin';
+import { normalizeFinanceStatus } from './financeReportUtils';
 import type {
   ScheduleFeedItem,
   FetchScheduleOptions,
@@ -1600,30 +1602,80 @@ export const fetchFinanceItemsFromSupabase = async (officerUserId?: string): Pro
         p_officer_line_user_id: officerUserId
       });
       if (!rpcErr && rpcRes && rpcRes.status === 'success' && Array.isArray(rpcRes.items)) {
-        return rpcRes.items.map((it: any) => ({
-          id: it.id,
-          line_user_id: it.line_user_id,
-          name: it.name,
-          type: it.type,
-          amount: Number(it.amount) || 0,
-          bank_last5: it.bank_last5,
-          proof_image_url: it.proof_image_url,
-          target_type: it.target_type,
-          target_id: it.target_id,
-          status: it.status === '已核銷 Confirmed'
-            ? '已核銷 Confirmed'
-            : (it.status === '待繳費 Unpaid' || (typeof it.status === 'string' && it.status.includes('待繳費')))
-              ? '待繳費 Unpaid'
-              : '待確認 Checking',
-          payment_status: it.payment_status || (it.status === '已核銷 Confirmed' ? '已繳費 Paid' : ((it.status === '待繳費 Unpaid' || (typeof it.status === 'string' && it.status.includes('待繳費'))) ? '未繳費 Unpaid' : '待確認 Checking')),
-          officer_notes: it.officer_notes,
-          notes: it.notes || it.member_notes || '',
-          notification_status: it.notification_status || '未通知',
-          created_at: it.created_at || new Date().toISOString(),
-          sourceType: it.source_type || 'payment',
-          itemCategory: it.item_category || 'general',
-          selected_ids: it.selected_ids || null
-        })) as AdminFinanceItem[];
+        const mappedItems = rpcRes.items.map((it: any) => {
+          const normalizedStatus = normalizeFinanceStatus(it.status);
+          return {
+            id: it.id,
+            line_user_id: it.line_user_id,
+            name: it.name,
+            type: it.type,
+            amount: Number(it.amount) || 0,
+            bank_last5: it.bank_last5,
+            proof_image_url: it.proof_image_url,
+            target_type: it.target_type,
+            target_id: it.target_id,
+            status: normalizedStatus,
+            payment_status:
+              it.payment_status ||
+              (normalizedStatus === '已核銷 Confirmed'
+                ? '已繳費 Paid'
+                : normalizedStatus === '待繳費 Unpaid' ||
+                    normalizedStatus === '繳費異常 Discrepancy' ||
+                    normalizedStatus === '退件 Rejected' ||
+                    normalizedStatus === '已作廢 Voided' ||
+                    (normalizedStatus === '退款處理 Refund' && it.refund_status === '已退款 Refunded')
+                  ? '未繳費 Unpaid'
+                  : '待確認 Checking'),
+            officer_notes: it.officer_notes,
+            notes: it.notes || it.member_notes || '',
+            notification_status: it.notification_status || '未通知',
+            created_at: it.created_at || new Date().toISOString(),
+            sourceType: it.source_type || 'payment',
+            itemCategory: it.item_category || 'general',
+            selected_ids: it.selected_ids || null,
+            actual_amount: it.actual_amount !== undefined && it.actual_amount !== null ? Number(it.actual_amount) : null,
+            discrepancy_reasons: Array.isArray(it.discrepancy_reasons) ? it.discrepancy_reasons : null,
+            discrepancy_note: it.discrepancy_note || null,
+            refund_status: it.refund_status || null,
+            refund_amount: it.refund_amount !== undefined && it.refund_amount !== null ? Number(it.refund_amount) : null,
+            refund_method: it.refund_method || null,
+            refund_reason: it.refund_reason || null,
+            refunded_at: it.refunded_at || null,
+            refund_proof_url: it.refund_proof_url || null
+          };
+        }) as AdminFinanceItem[];
+
+        // 防禦性過濾：在資料庫端 SQL Migration 套用前，同步排除「已取消且無須退款」之未結裝備租借單
+        const loanSourceIds = mappedItems
+          .filter((it) => it.sourceType === 'loan' && it.id)
+          .map((it) => it.id);
+        if (loanSourceIds.length > 0) {
+          try {
+            const { data: loanStatuses } = await supabase
+              .from('loans')
+              .select('id, status, refund_needed')
+              .in('id', loanSourceIds);
+            if (Array.isArray(loanStatuses)) {
+              const cancelledNoRefundIds = new Set(
+                loanStatuses
+                  .filter(
+                    (l: any) =>
+                      (l.status === '已取消 Cancelled' || l.status === '已取消 (待退款)') &&
+                      !l.refund_needed
+                  )
+                  .map((l: any) => l.id)
+              );
+              if (cancelledNoRefundIds.size > 0) {
+                return mappedItems.filter(
+                  (it) => !(it.sourceType === 'loan' && cancelledNoRefundIds.has(it.id))
+                );
+              }
+            }
+          } catch {
+            // 若直查受限則依原 RPC 結果返回
+          }
+        }
+        return mappedItems;
       }
       if (rpcErr) {
         console.warn('[Supabase] get_admin_finance_rpc 呼叫失敗，嘗試直接查詢:', rpcErr.message);
@@ -1659,13 +1711,14 @@ export const fetchFinanceItemsFromSupabase = async (officerUserId?: string): Pro
           cat = 'membership';
         }
 
-        const isConfirmed = p.status === '已核銷 Confirmed';
-        const isUnpaid = p.status === '待繳費 Unpaid' || (typeof p.status === 'string' && p.status.includes('待繳費'));
-        const financeStatus: AdminFinanceItem['status'] = isConfirmed
-          ? '已核銷 Confirmed'
-          : isUnpaid
-            ? '待繳費 Unpaid'
-            : '待確認 Checking';
+        const financeStatus = normalizeFinanceStatus(p.status);
+        const isConfirmed = financeStatus === '已核銷 Confirmed';
+        const isUnpaid =
+          financeStatus === '待繳費 Unpaid' ||
+          financeStatus === '繳費異常 Discrepancy' ||
+          financeStatus === '退件 Rejected' ||
+          financeStatus === '已作廢 Voided' ||
+          (financeStatus === '退款處理 Refund' && p.refund_status === '已退款 Refunded');
         const financePaymentStatus: AdminFinanceItem['payment_status'] = isConfirmed
           ? '已繳費 Paid'
           : isUnpaid
@@ -1690,21 +1743,35 @@ export const fetchFinanceItemsFromSupabase = async (officerUserId?: string): Pro
           created_at: p.created_at || new Date().toISOString(),
           sourceType: 'payment',
           itemCategory: cat,
-          selected_ids: p.selected_ids || null
+          selected_ids: p.selected_ids || null,
+          actual_amount: p.actual_amount !== undefined && p.actual_amount !== null ? Number(p.actual_amount) : null,
+          discrepancy_reasons: Array.isArray(p.discrepancy_reasons) ? p.discrepancy_reasons : null,
+          discrepancy_note: p.discrepancy_note || null,
+          refund_status: p.refund_status || null,
+          refund_amount: p.refund_amount !== undefined && p.refund_amount !== null ? Number(p.refund_amount) : null,
+          refund_method: p.refund_method || null,
+          refund_reason: p.refund_reason || null,
+          refunded_at: p.refunded_at || null,
+          refund_proof_url: p.refund_proof_url || null
         });
       });
     }
 
-    // 2. 補充未填報 payments 但有金額之待繳費／待確認租借單 (校正欄位名稱為 total_rent)
+    // 2. 補充未填報 payments 但有金額之待繳費／待確認／待退款租借單 (校正欄位名稱為 total_rent)
     const { data: unpaidLoans } = await supabase
       .from('loans')
       .select('*')
       .gt('total_rent', 0)
-      .neq('payment_status', '已繳費 Paid')
+      .or('payment_status.neq.已繳費 Paid,refund_needed.eq.true')
       .order('created_at', { ascending: false });
 
     if (unpaidLoans && Array.isArray(unpaidLoans)) {
       unpaidLoans.forEach((l: any) => {
+        const isCancelledLoan = l.status === '已取消 Cancelled' || l.status === '已取消 (待退款)';
+        const isRefundNeeded = Boolean(l.refund_needed);
+        if (isCancelledLoan && !isRefundNeeded) {
+          return;
+        }
         // 若該筆 loan 已經有 payment 關聯，則不重複新增 (支援 target_id 與 type 字串匹配)
         const alreadyInPayments = items.some(it =>
           (it.target_id === l.id || it.id === l.id) ||
@@ -1717,41 +1784,48 @@ export const fetchFinanceItemsFromSupabase = async (officerUserId?: string): Pro
             name: l.name || '借用人',
             type: `裝備租借：${l.id}`,
             amount: l.total_rent || 0,
-            status: l.payment_status === '已繳費 Paid'
-              ? '已核銷 Confirmed'
-              : l.payment_status === '待確認 Checking'
-                ? '待確認 Checking'
-                : '待繳費 Unpaid',
+            status: isRefundNeeded
+              ? '退款處理 Refund'
+              : l.payment_status === '已繳費 Paid'
+                ? '已核銷 Confirmed'
+                : l.payment_status === '待確認 Checking'
+                  ? '待確認 Checking'
+                  : '待繳費 Unpaid',
             payment_status: l.payment_status || '未繳費 Unpaid',
             notification_status: '未通知',
             created_at: l.created_at || new Date().toISOString(),
             sourceType: 'loan',
             itemCategory: 'equipment',
             target_type: 'loan',
-            target_id: l.id
+            target_id: l.id,
+            refund_status: isRefundNeeded ? '待退款 Refund Pending' : null,
+            refund_amount: isRefundNeeded ? (l.total_rent || 0) : null,
+            refund_reason: isRefundNeeded ? '裝備預約取消待退款' : null
           });
         }
       });
     }
 
-    // 3. 補充未填報 payments 之正取活動報名 (包含 0 元免費活動)
+    // 3. 補充未填報 payments 之正取活動報名 (包含 0 元免費活動與取消/異動待退款報名)
     const { data: unpaidSignups } = await supabase
       .from('event_signups')
-      .select('id, event_id, line_user_id, name, status, payment_status, notes, created_at, events(title, fee)')
-      .eq('status', '正取 Confirmed')
+      .select('id, event_id, line_user_id, name, status, payment_status, refund_needed, notes, created_at, events(title, fee)')
+      .or('status.eq.正取 Confirmed,status.eq.正取（已繳費）Confirmed (Paid),refund_needed.eq.true')
       .order('created_at', { ascending: false });
 
     if (unpaidSignups && Array.isArray(unpaidSignups)) {
       unpaidSignups.forEach((s: any) => {
         const fee = Number(s.events?.fee) || 0;
         const isFree = fee === 0;
+        const isRefundNeeded = Boolean(s.refund_needed);
 
-        // 若不是 0 元活動且已完成繳費，則略過 (已有 payments 紀錄)
-        if (!isFree && s.payment_status === '已繳費 Paid') {
+        // 若不是待退款、不是 0 元活動且已完成繳費，則略過 (已有 payments 紀錄)
+        if (!isRefundNeeded && !isFree && s.payment_status === '已繳費 Paid') {
           return;
         }
 
         const alreadyInPayments = items.some(it =>
+          it.status !== '已作廢 Voided' &&
           it.line_user_id === s.line_user_id && (
             it.target_id === s.event_id ||
             it.target_id === s.id ||
@@ -1768,11 +1842,13 @@ export const fetchFinanceItemsFromSupabase = async (officerUserId?: string): Pro
             name: s.name || '活動參加者',
             type: `活動：${s.events?.title || s.event_id}`,
             amount: fee,
-            status: isFree
-              ? '已核銷 Confirmed'
-              : s.payment_status === '待確認 Checking'
-                ? '待確認 Checking'
-                : '待繳費 Unpaid',
+            status: isRefundNeeded
+              ? '退款處理 Refund'
+              : isFree
+                ? '已核銷 Confirmed'
+                : s.payment_status === '待確認 Checking'
+                  ? '待確認 Checking'
+                  : '待繳費 Unpaid',
             payment_status: isFree ? '已繳費 Paid' : (s.payment_status || '未繳費 Unpaid'),
             notes: s.notes || (isFree ? '免費活動免繳費' : ''),
             notification_status: '未通知',
@@ -1780,7 +1856,10 @@ export const fetchFinanceItemsFromSupabase = async (officerUserId?: string): Pro
             sourceType: 'event_signup',
             itemCategory: 'activity',
             target_type: 'event',
-            target_id: s.event_id
+            target_id: s.event_id,
+            refund_status: isRefundNeeded ? '待退款 Refund Pending' : null,
+            refund_amount: isRefundNeeded ? fee : null,
+            refund_reason: isRefundNeeded ? '活動報名取消/異動待退款' : null
           });
         }
       });
@@ -1848,22 +1927,36 @@ export const updatePaymentAndLinkedStatusInSupabase = async (params: {
   sourceType: 'payment' | 'loan' | 'event_signup';
   targetType?: string | null;
   targetId?: string | null;
-  newStatus: '待繳費 Unpaid' | '待確認 Checking' | '已核銷 Confirmed';
+  newStatus: FinancePaymentStatus;
   officerName?: string;
   lineUserId?: string | null;
   notes?: string | null;
   officerUserId?: string;
   paymentType?: string;
   notificationStatus?: '未通知' | '已通知' | string;
+  actualAmount?: number | null;
+  discrepancyReasons?: string[] | null;
+  discrepancyNote?: string | null;
+  refundStatus?: string | null;
+  refundAmount?: number | null;
+  refundMethod?: string | null;
+  refundReason?: string | null;
+  refundedAt?: string | null;
+  refundProofUrl?: string | null;
   client?: SupabaseClient;
 }): Promise<{ success: boolean; error?: string }> => {
   const sb = params.client || supabase;
   if (!sb) return { success: false, error: '缺少 Supabase 連線' };
 
+  const isDiscrepancy = params.newStatus === '繳費異常 Discrepancy' || params.newStatus === '退件 Rejected';
+  const isRefund = params.newStatus === '退款處理 Refund';
+  const isVoided = params.newStatus === '已作廢 Voided';
+  const shouldRevokeMember = isDiscrepancy || isVoided || (isRefund && params.refundStatus === '已退款 Refunded');
+
   // 1. 優先嘗試 RPC (幹部鑑權，完全豁免 RLS 限制)
   if (params.officerUserId && params.officerUserId !== 'TEST_USER_ID') {
     try {
-      const { data: rpcRes, error: rpcErr } = await sb.rpc('update_admin_payment_status_rpc', {
+      const rpcParams: Record<string, unknown> = {
         p_officer_line_user_id: params.officerUserId,
         p_payment_id: params.paymentId,
         p_source_type: params.sourceType,
@@ -1873,8 +1966,19 @@ export const updatePaymentAndLinkedStatusInSupabase = async (params: {
         p_line_user_id: params.lineUserId || null,
         p_officer_name: params.officerName || '管理幹部',
         p_notes: params.notes || null,
-        p_notification_status: params.notificationStatus || null
-      });
+        p_notification_status: params.notificationStatus || null,
+        p_actual_amount: isDiscrepancy ? (params.actualAmount ?? null) : null,
+        p_discrepancy_reasons: isDiscrepancy ? (params.discrepancyReasons ?? []) : null,
+        p_discrepancy_note: isDiscrepancy ? (params.discrepancyNote ?? null) : null,
+        p_refund_status: isRefund ? (params.refundStatus ?? null) : null,
+        p_refund_amount: isRefund ? (params.refundAmount ?? null) : null,
+        p_refund_method: isRefund ? (params.refundMethod ?? null) : null,
+        p_refund_reason: isRefund ? (params.refundReason ?? null) : null,
+        p_refunded_at: isRefund ? (params.refundedAt || null) : null,
+        p_refund_proof_url: isRefund ? (params.refundProofUrl ?? null) : null
+      };
+
+      const { data: rpcRes, error: rpcErr } = await sb.rpc('update_admin_payment_status_rpc', rpcParams);
       if (!rpcErr && rpcRes && rpcRes.success) {
         return { success: true };
       }
@@ -1893,21 +1997,45 @@ export const updatePaymentAndLinkedStatusInSupabase = async (params: {
     const isConfirmed = params.newStatus === '已核銷 Confirmed';
     const mappedPayStatus = isConfirmed
       ? '已繳費 Paid'
-      : params.newStatus === '待繳費 Unpaid'
-        ? '未繳費 Unpaid'
-        : '待確認 Checking';
+      : isRefund
+        ? (params.refundStatus === '已退款 Refunded' ? '未繳費 Unpaid' : '已繳費 Paid')
+        : (params.newStatus === '待繳費 Unpaid' || isDiscrepancy || isVoided)
+          ? '未繳費 Unpaid'
+          : '待確認 Checking';
+    const nextRefundNeeded = isRefund
+      ? params.refundStatus !== '已退款 Refunded'
+      : isVoided
+        ? false
+        : undefined;
     const nowIso = new Date().toISOString();
 
     if (params.sourceType === 'payment') {
       const updatePayload: any = {
         status: params.newStatus,
-        confirmed_by: isConfirmed ? (params.officerName || '管理幹部') : null,
-        confirmed_at: isConfirmed ? nowIso : null,
+        confirmed_by: isConfirmed ? (params.officerName || '管理幹部') : undefined,
+        confirmed_at: isConfirmed ? nowIso : undefined,
         officer_notes: params.notes,
         updated_at: nowIso
       };
+      if (!isConfirmed && !isRefund) {
+        updatePayload.confirmed_by = null;
+        updatePayload.confirmed_at = null;
+      }
       if (params.notificationStatus) {
         updatePayload.notification_status = params.notificationStatus;
+      }
+      if (isDiscrepancy) {
+        updatePayload.actual_amount = params.actualAmount ?? null;
+        updatePayload.discrepancy_reasons = params.discrepancyReasons ?? [];
+        updatePayload.discrepancy_note = params.discrepancyNote ?? null;
+      }
+      if (isRefund) {
+        updatePayload.refund_status = params.refundStatus ?? null;
+        updatePayload.refund_amount = params.refundAmount ?? null;
+        updatePayload.refund_method = params.refundMethod ?? null;
+        updatePayload.refund_reason = params.refundReason ?? null;
+        updatePayload.refunded_at = params.refundedAt || null;
+        updatePayload.refund_proof_url = params.refundProofUrl ?? null;
       }
 
       const { data: updatedRows, error: pErr } = await sb
@@ -1948,17 +2076,21 @@ export const updatePaymentAndLinkedStatusInSupabase = async (params: {
         const hasMembership = selectedIds.some((sid) => sid === 'fee_membership' || sid === 'membership');
 
         if (actIds.length > 0) {
+          const signupUpdate: Record<string, unknown> = { payment_status: mappedPayStatus, updated_at: nowIso };
+          if (nextRefundNeeded !== undefined) signupUpdate.refund_needed = nextRefundNeeded;
           await sb
             .from('event_signups')
-            .update({ payment_status: mappedPayStatus, updated_at: nowIso })
+            .update(signupUpdate)
             .eq('line_user_id', effectiveUserId)
             .in('event_id', actIds);
         }
 
         if (loanIds.length > 0) {
+          const loanUpdate: Record<string, unknown> = { payment_status: mappedPayStatus, updated_at: nowIso };
+          if (nextRefundNeeded !== undefined) loanUpdate.refund_needed = nextRefundNeeded;
           await sb
             .from('loans')
-            .update({ payment_status: mappedPayStatus, updated_at: nowIso })
+            .update(loanUpdate)
             .in('id', loanIds);
         }
 
@@ -1967,6 +2099,11 @@ export const updatePaymentAndLinkedStatusInSupabase = async (params: {
             await sb
               .from('members')
               .update({ payment_status: '已繳費 Paid', is_official_member: true, updated_at: nowIso })
+              .eq('line_user_id', effectiveUserId);
+          } else if (shouldRevokeMember) {
+            await sb
+              .from('members')
+              .update({ payment_status: '未繳費 Unpaid', is_official_member: false, updated_at: nowIso })
               .eq('line_user_id', effectiveUserId);
           } else {
             await sb
@@ -1983,16 +2120,20 @@ export const updatePaymentAndLinkedStatusInSupabase = async (params: {
 
       // 雙向連動：單一活動報名 (若尚未經 selected_ids 連動)
       if (params.targetType === 'event' && params.targetId && params.lineUserId && selectedIds.length === 0) {
+        const signupUpdate: Record<string, unknown> = { payment_status: mappedPayStatus, updated_at: nowIso };
+        if (nextRefundNeeded !== undefined) signupUpdate.refund_needed = nextRefundNeeded;
         await sb
           .from('event_signups')
-          .update({ payment_status: mappedPayStatus, updated_at: nowIso })
+          .update(signupUpdate)
           .eq('event_id', params.targetId)
           .eq('line_user_id', params.lineUserId);
       } else if (params.targetType === 'loan' && params.targetId && selectedIds.length === 0) {
         // 雙向連動：單一裝備租借 (若尚未經 selected_ids 連動)
+        const loanUpdate: Record<string, unknown> = { payment_status: mappedPayStatus, updated_at: nowIso };
+        if (nextRefundNeeded !== undefined) loanUpdate.refund_needed = nextRefundNeeded;
         await sb
           .from('loans')
-          .update({ payment_status: mappedPayStatus, updated_at: nowIso })
+          .update(loanUpdate)
           .eq('id', params.targetId);
       } else if (isMembership && params.lineUserId && selectedIds.length === 0) {
         // 雙向連動：社費繳納 (包含正式社員標記與到期日提取)
@@ -2012,6 +2153,11 @@ export const updatePaymentAndLinkedStatusInSupabase = async (params: {
           await sb
             .from('members')
             .update(memberUpdate)
+            .eq('line_user_id', params.lineUserId);
+        } else if (shouldRevokeMember) {
+          await sb
+            .from('members')
+            .update({ payment_status: '未繳費 Unpaid', is_official_member: false, updated_at: nowIso })
             .eq('line_user_id', params.lineUserId);
         } else {
           await sb
@@ -2034,12 +2180,14 @@ export const updatePaymentAndLinkedStatusInSupabase = async (params: {
           .eq('payment_status', '待確認 Checking');
       }
     } else if (params.sourceType === 'loan') {
+      const loanUpdate: Record<string, unknown> = {
+        payment_status: mappedPayStatus,
+        updated_at: nowIso
+      };
+      if (nextRefundNeeded !== undefined) loanUpdate.refund_needed = nextRefundNeeded;
       const { data: updatedLoanRows, error: lErr } = await sb
         .from('loans')
-        .update({
-          payment_status: mappedPayStatus,
-          updated_at: nowIso
-        })
+        .update(loanUpdate)
         .eq('id', params.paymentId)
         .select('id');
 
@@ -2058,6 +2206,9 @@ export const updatePaymentAndLinkedStatusInSupabase = async (params: {
         payment_status: mappedPayStatus,
         updated_at: nowIso
       };
+      if (nextRefundNeeded !== undefined) {
+        updatePayload.refund_needed = nextRefundNeeded;
+      }
       if (params.notes !== undefined && params.notes !== null) {
         updatePayload.notes = params.notes;
       }

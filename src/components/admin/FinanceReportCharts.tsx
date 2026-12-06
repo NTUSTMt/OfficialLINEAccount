@@ -16,6 +16,10 @@ export interface StatusDonutChartProps {
   checking: number;
   unpaid: number;
   total?: number;
+  confirmedAmount?: number;
+  checkingAmount?: number;
+  unpaidAmount?: number;
+  totalAmount?: number;
 }
 
 export interface CategoryDonutChartProps {
@@ -133,7 +137,11 @@ export const StatusDonutChart: React.FC<StatusDonutChartProps> = ({
   confirmed = 0,
   checking = 0,
   unpaid = 0,
-  total
+  total,
+  confirmedAmount,
+  checkingAmount,
+  unpaidAmount,
+  totalAmount
 }) => {
   const safeConfirmed = Math.max(0, confirmed || 0);
   const safeChecking = Math.max(0, checking || 0);
@@ -156,7 +164,10 @@ export const StatusDonutChart: React.FC<StatusDonutChartProps> = ({
     <div className="wa-finance-chart wa-chart-container wa-donut-chart-card">
       <div className="wa-chart-header">
         <div className="wa-chart-title">繳費對帳狀態</div>
-        <div className="wa-chart-subtitle">共 {computedTotal} 筆記錄</div>
+        <div className="wa-chart-subtitle">
+          共 {computedTotal} 筆記錄
+          {totalAmount !== undefined ? ` · NT$ ${Math.max(0, totalAmount).toLocaleString()}` : ''}
+        </div>
       </div>
 
       <div className="wa-donut-wrapper">
@@ -248,18 +259,33 @@ export const StatusDonutChart: React.FC<StatusDonutChartProps> = ({
             <span className="wa-chart-metric-dot wa-dot-confirmed" />
             <span className="wa-donut-legend-label">已確認</span>
             <span className="wa-donut-legend-num">{safeConfirmed} 筆</span>
+            {confirmedAmount !== undefined && (
+              <span className="wa-donut-legend-amount wa-tabular-nums">
+                NT$ {Math.max(0, confirmedAmount).toLocaleString()}
+              </span>
+            )}
             <span className="wa-donut-legend-pct">({confirmedPct}%)</span>
           </div>
           <div className="wa-donut-legend-row">
             <span className="wa-chart-metric-dot wa-dot-checking" />
             <span className="wa-donut-legend-label">待核帳</span>
             <span className="wa-donut-legend-num">{safeChecking} 筆</span>
+            {checkingAmount !== undefined && (
+              <span className="wa-donut-legend-amount wa-tabular-nums">
+                NT$ {Math.max(0, checkingAmount).toLocaleString()}
+              </span>
+            )}
             <span className="wa-donut-legend-pct">({checkingPct}%)</span>
           </div>
           <div className="wa-donut-legend-row">
             <span className="wa-chart-metric-dot wa-dot-unpaid" />
             <span className="wa-donut-legend-label">待繳費</span>
             <span className="wa-donut-legend-num">{safeUnpaid} 筆</span>
+            {unpaidAmount !== undefined && (
+              <span className="wa-donut-legend-amount wa-tabular-nums">
+                NT$ {Math.max(0, unpaidAmount).toLocaleString()}
+              </span>
+            )}
             <span className="wa-donut-legend-pct">({unpaidPct}%)</span>
           </div>
         </div>

@@ -7,7 +7,6 @@ describe('131. 有金額活動款項金額保留與 AdminEvent fee/cost 正確�
   const rootDir = process.cwd();
   const eventTypesPath = path.join(rootDir, 'src', 'types', 'event.ts');
   const supabaseClientPath = path.join(rootDir, 'src', 'utils', 'supabaseClient.ts');
-  const drawerTsxPath = path.join(rootDir, 'src', 'components', 'admin', 'FinanceReportDrawer.tsx');
   const webAdminFinanceTsxPath = path.join(rootDir, 'src', 'pages', 'web-admin', 'WebAdminFinance.tsx');
 
   it('1. AdminEvent 型別與 fetchEventsFromSupabase 必須包含數值型 fee 欄位', () => {
@@ -21,19 +20,13 @@ describe('131. 有金額活動款項金額保留與 AdminEvent fee/cost 正確�
     assert.ok(supabaseClient.includes('fee: feeVal'), 'fetchEventsFromSupabase 必須回傳 fee 數值');
   });
 
-  it('2. FinanceReportDrawer 與 WebAdminFinance 必須安全解析活動金額 (支援 fee 與 cost: "$2500")', () => {
-    const drawerTsx = fs.readFileSync(drawerTsxPath, 'utf8');
+  it('2. WebAdminFinance 必須安全解析活動金額 (支援 fee 與 cost: "$2500")', () => {
     const webAdminTsx = fs.readFileSync(webAdminFinanceTsxPath, 'utf8');
 
-    // 檢查是否從 cost 字串安全提取數值 (避免因 cost: "$2500" 導致 Number(ev.fee) 變為 0)
-    [drawerTsx, webAdminTsx].forEach((code) => {
-      // 不能只寫 Number(currentEvent?.fee) || 0，必須同時支援 cost 字串解析
-      const hasCostFallback =
-        code.includes('currentEvent?.cost') ||
-        code.includes('selectedEvent?.cost') ||
-        code.includes('parseEventFee');
-      assert.ok(hasCostFallback, '計算活動費用時必須解析 event.cost (如 $2500) 或 parseEventFee，不能誤判為 0 元活動');
-    });
+    const hasCostFallback =
+      webAdminTsx.includes('selectedEvent?.cost') ||
+      webAdminTsx.includes('parseEventFee');
+    assert.ok(hasCostFallback, '計算活動費用時必須解析 event.cost (如 $2500) 或 parseEventFee，不能誤判為 0 元活動');
   });
 
   it('3. 驗證演算法邏輯：有金額之活動 ($2500) 篩選後金額必須保留 2500，絕不能變為 0 元', () => {
@@ -89,15 +82,12 @@ describe('131. 有金額活動款項金額保留與 AdminEvent fee/cost 正確�
       status: '已核銷 Confirmed',
     };
 
-    // 讀取當前 FinanceReportDrawer.tsx 原始碼，檢查它目前如何計算 eventFee
-    const drawerTsx = fs.readFileSync(drawerTsxPath, 'utf8');
+    const webAdminTsx = fs.readFileSync(webAdminFinanceTsxPath, 'utf8');
 
-    // 若原始碼只寫了 Number(currentEvent?.fee) || 0，當傳入 paidEventWithCostOnly 時會得到 0
-    // 這正是造成「有金額的活動都變成0元了」的根本原因！
     assert.ok(
-      drawerTsx.includes('parseEventFee') ||
-      drawerTsx.includes('.replace(/[^0-9]/g'),
-      'FinanceReportDrawer.tsx 必須具備安全解析 cost/fee 的邏輯，防止付費活動被誤認為 0 元'
+      webAdminTsx.includes('parseEventFee') &&
+      webAdminTsx.includes('.replace(/[^0-9]/g'),
+      'WebAdminFinance.tsx 必須具備安全解析 cost/fee 的邏輯，防止付費活動被誤認為 0 元'
     );
   });
 });

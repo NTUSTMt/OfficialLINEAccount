@@ -2,6 +2,47 @@
 
 所有本專案的重要異動皆會記錄於本文件。
 
+## [0.1.352] - 2026-12-06
+
+### 新增與修復：補齊全社金流狀態機連動、新增已作廢狀態並套用線上 Supabase Migration
+
+- **資料庫狀態機與 RPC 全面升級並套用至線上 (`bvyyuobmizfrosbgcqbu`)**：
+  - 依序透過 Supabase MCP 套用 `20261206_add_payment_discrepancy_and_refund_fields.sql` 與 `20261206_complete_finance_state_machine.sql`。
+  - 為 `event_signups` 新增 `refund_needed BOOLEAN DEFAULT FALSE`；`cancel_equipment_loan_rpc` 與 `update_admin_loan_status_rpc` 取消時同步檢查 `已繳費 Paid` 與 `待確認 Checking` 並連動關聯 `payments`。
+  - `cancel_event_signup_rpc` 與 `update_signup_status_rpc` 取消或降備取時同步設定 `refund_needed`、轉待退款／作廢未繳單或寫入合併部分取消提醒。
+  - `get_admin_finance_rpc` 修正 0 元正取活動為 `已核銷 Confirmed`、納入活動待退款、補充 `p.line_user_id` 精準匹配與排除 `已作廢 Voided` 單據；`update_admin_payment_status_rpc` 支援社費異常／作廢／退款撤銷 `members.is_official_member`。
+- **前端六態核銷控制與作廢隔離 (`FinanceVerifyDrawer.tsx`, `financeReportUtils.ts`, `supabaseClient.ts`, `WebAdminFinance.tsx`)**：
+  - `FinancePaymentStatus` 擴充 `已作廢 Voided`，核銷抽屜支援「作廢」切換與防誤刪說明，作廢紀錄自動剔除 KPI 與甜甜圈圖統計。
+
+## [0.1.351] - 2026-12-06
+
+### 修復與優化：移除舊版報表抽屜、動態學期計算、圓餅圖筆數金額並陳與排除已取消未繳裝備租借
+
+- **移除舊版財務分析報表抽屜 (`FinanceReportDrawer.tsx`, `WebAdminFinance.tsx`, `webAdmin.css`)**：
+  - 刪除已由頁面主儀表板取代之 `FinanceReportDrawer.tsx`、頂部「財務分析報表」按鈕與抽屜專屬樣式。
+- **動態台灣學年度學期選項 (`financeReportUtils.ts`, `WebAdminFinance.tsx`)**：
+  - 新增 `generateSemesterOptions()` 依系統當前日期動態產出學期（8 月至隔年 1 月為第 1 學期，2 至 7 月為第 2 學期，當前時間 2026-12 產生 `115 - 1` 至 `112 - 1`），並精簡標籤為 `全期`、`115 - 1`、`自訂區間`。
+- **圓餅圖真實筆數與金額並陳 (`FinanceReportCharts.tsx`, `financeReportUtils.ts`, `WebAdminFinance.tsx`)**：
+  - 於 `computeFinanceKpis` 增設 `totalCount`、`confirmedCount`、`checkingCount`、`unpaidCount`，並讓 `StatusDonutChart` 同時呈現真實筆數與對應 `NT$` 金額。
+- **排除已取消未繳費之裝備租借單 (`supabaseClient.ts`, `05_finance_and_payments.sql`, `20261206_add_payment_discrepancy_and_refund_fields.sql`)**：
+  - 更新 `get_admin_finance_rpc` 與前端直查 / 防禦過濾邏輯，排除 `已取消 Cancelled` 且 `refund_needed = false` 之未繳費裝備租借單，不再誤列為待繳費項目。
+
+## [0.1.350] - 2026-12-06
+
+### 新增與重構：財務對帳儀表板整合、雙欄懸浮核銷抽屜與繳費異常 / 退款處理流程
+
+- **財務報表內嵌儀表板與無縫明細切換 (`WebAdminFinance.tsx`, `webAdmin.css`)**：
+  - 將原本獨立抽屜式財務報表升級為頁面主視覺儀表板：單列頂部控制列（支援 `活動 / 類別明細` 與 `全社綜合走勢` 切換、學期篩選、自訂起訖日期、分組專案/類別選單含非活動類別與全部活動、匯出預覽圖示與 `+ 新增繳費項目`）、四欄 KPI 指標卡（實收淨額自動扣除已完成退款）、雙欄 SVG 分析圖表列，以及底部「對帳明細與催繳名冊」卡片內建 `[異常與待核帳 | 完整明細表格]` 膠囊切換按鈕。
+- **匯出報表預覽彈窗 (`FinanceExportPreviewModal.tsx`)**：
+  - 支援切換匯出格式（CSV 明細表 / 列印與 PDF 報表）、自由勾選匯出欄位，以及前 5 筆資料即時預覽表格。
+- **雙欄懸浮圓角核銷抽屜 (`FinanceVerifyDrawer.tsx`)**：
+  - 拆分為左側「匯款證明大圖檢視」（支援縮放倍率調整與新分頁開啟）與右側「款項詳情與核銷編輯」（申報金額/末五碼對比條、5 態對帳分段狀態列：`待繳費` / `待確認` / `已核銷` / `繳費異常` / `退款處理`、是否已通知社員純勾選設定與幹部備註）。
+  - **繳費異常處理**：支援快捷異常原因標籤（`查無此筆入帳`、`金額不符`、`截圖模糊`、`末五碼錯誤`）、自訂異常文字備註、實收金額輸入與短溢繳即時試算標籤，以及「儲存並同步發送異常補件 LINE 通知」選項。
+  - **退款處理流程**：支援記錄 `待退款 Refund Pending` 與 `已退款 Refunded` 狀態、全額或部分退款金額、退款方式（銀行轉帳 / 現金）、退款原因與時間，並複用社員端 GAS `upload_drive_file` + Canvas 縮圖流程上傳退款憑證至 Google Drive。
+- **純函式庫、Supabase Client 與資料庫 Migration**：
+  - 新增 [src/utils/financeReportUtils.ts](file:///Users/brianhung/Documents/OfficialLINEAccount/src/utils/financeReportUtils.ts) 與單元測試 [test/133_finance_discrepancy_refund_and_report_utils.test.mjs](file:///Users/brianhung/Documents/OfficialLINEAccount/test/133_finance_discrepancy_refund_and_report_utils.test.mjs)。
+  - 新增 [supabase/migrations/20261206_add_payment_discrepancy_and_refund_fields.sql](file:///Users/brianhung/Documents/OfficialLINEAccount/supabase/migrations/20261206_add_payment_discrepancy_and_refund_fields.sql)，為 `payments` 新增 9 個異常與退款欄位並更新 `get_admin_finance_rpc` 與 `update_admin_payment_status_rpc`（含 `loans.refund_needed` 狀態連動）。
+
 ## [0.1.335] - 2026-11-10
 
 ### 修復：人員導入彈窗右上角關閉按鈕無底色與無陰影規範

@@ -7,8 +7,6 @@ import {
   User,
   Pencil,
   X,
-  ExternalLink,
-  Image as ImageIcon,
   Loader2,
   Eye,
   EyeOff,
@@ -27,7 +25,11 @@ import {
   Calendar,
   Clock,
   DollarSign,
-  Tag
+  Tag,
+  Download,
+  Printer,
+  TrendingUp,
+  Table as TableIcon
 } from 'lucide-react';
 import { WebAdminToolbar } from '../../components/admin/WebAdminToolbar';
 import { createAuthenticatedSupabaseClient, type WebAuthSession, logWebAuditAction } from '../../utils/webAuth';
@@ -39,15 +41,29 @@ import {
   fetchEventsFromSupabase,
   fetchAdminMembersFromSupabase
 } from '../../utils/supabaseClient';
-import type { AdminFinanceItem, AdminLoanItem, AdminMemberListItem } from '../../types/admin';
+import type { AdminFinanceItem, AdminLoanItem, AdminMemberListItem, FinancePaymentStatus } from '../../types/admin';
 import type { AdminEvent } from '../../types/event';
 import { MemberProfileModal } from '../../components/admin/MemberProfileModal';
 import { MemberEditDrawer } from '../../components/admin/MemberEditDrawer';
-import { FinanceReportDrawer } from '../../components/admin/FinanceReportDrawer';
 import { AddPaymentDrawer } from '../../components/admin/AddPaymentDrawer';
 import { PaymentReminderModal } from '../../components/admin/PaymentReminderModal';
+import { FinanceExportPreviewModal } from '../../components/admin/FinanceExportPreviewModal';
+import { FinanceVerifyDrawer } from '../../components/admin/FinanceVerifyDrawer';
+import {
+  ExpectedVsReceivedBar,
+  StatusDonutChart,
+  CategoryDonutChart,
+  RevenueTrendChart
+} from '../../components/admin/FinanceReportCharts';
+import {
+  generateSemesterOptions,
+  computeFinanceKpis,
+  getStatusShortLabel,
+  isDiscrepancyStatus,
+  isRefundStatus,
+  isVoidedStatus
+} from '../../utils/financeReportUtils';
 import { useAdvancedTable, type AdvancedColumnDef } from '../../components/admin/useAdvancedTable';
-import { openExternalUrl } from '../../utils/applicantUtils';
 import { notifyDispatcher } from '../../utils/api';
 import './webAdmin.css';
 
@@ -76,18 +92,27 @@ export const WebAdminFinance: React.FC = () => {
 
   // 篩選與搜尋
   const [searchKeyword, setSearchKeyword] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'PENDING' | 'CONFIRMED'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'PENDING' | 'CONFIRMED' | 'DISCREPANCY' | 'REFUND'>('ALL');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
   const [selectedEventId, setSelectedEventId] = useState<string>('ALL');
+  const [scopeSelection, setScopeSelection] = useState<string>('ALL');
+  const [reportMode, setReportMode] = useState<'detail' | 'overall'>('detail');
+  const [selectedSemester, setSelectedSemester] = useState<string>('all');
+  const [startDate, setStartDate] = useState<string>('');
+  const [endDate, setEndDate] = useState<string>('');
+  const [bottomViewMode, setBottomViewMode] = useState<'pending' | 'table'>('pending');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [rosterSelectedIds, setRosterSelectedIds] = useState<Set<string>>(new Set());
+  const [isBatchReminding, setIsBatchReminding] = useState(false);
   const [processingId, setProcessingId] = useState<string | null>(null);
 
   // 活動與成員清單
   const [events, setEvents] = useState<AdminEvent[]>([]);
   const [members, setMembers] = useState<AdminMemberListItem[]>([]);
 
-  // 財務分析報表與新增繳費抽屜、單筆催繳彈窗
-  const [reportDrawerOpen, setReportDrawerOpen] = useState(false);
+  // 匯出預覽彈窗、新增繳費抽屜、單筆催繳彈窗
+  const [exportPreviewOpen, setExportPreviewOpen] = useState(false);
+  const [exportDefaultMode, setExportDefaultMode] = useState<'csv' | 'print'>('csv');
   const [addPaymentDrawerOpen, setAddPaymentDrawerOpen] = useState(false);
   const [reminderModalItem, setReminderModalItem] = useState<AdminFinanceItem | null>(null);
 
@@ -107,9 +132,19 @@ export const WebAdminFinance: React.FC = () => {
   // 右側滑出式編輯視窗 (Slide-over Drawer)
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<AdminFinanceItem | null>(null);
-  const [drawerStatus, setDrawerStatus] = useState<'待繳費 Unpaid' | '待確認 Checking' | '已核銷 Confirmed'>('待確認 Checking');
+  const [drawerStatus, setDrawerStatus] = useState<FinancePaymentStatus>('待確認 Checking');
   const [drawerNotificationStatus, setDrawerNotificationStatus] = useState<'未通知' | '已通知'>('未通知');
   const [drawerNotes, setDrawerNotes] = useState('');
+  const [drawerActualAmount, setDrawerActualAmount] = useState('');
+  const [drawerDiscrepancyReasons, setDrawerDiscrepancyReasons] = useState<string[]>([]);
+  const [drawerDiscrepancyNote, setDrawerDiscrepancyNote] = useState('');
+  const [drawerSendDiscrepancyNotice, setDrawerSendDiscrepancyNotice] = useState(false);
+  const [drawerRefundStatus, setDrawerRefundStatus] = useState<'待退款 Refund Pending' | '已退款 Refunded'>('待退款 Refund Pending');
+  const [drawerRefundAmount, setDrawerRefundAmount] = useState('');
+  const [drawerRefundMethod, setDrawerRefundMethod] = useState<'銀行轉帳' | '現金'>('銀行轉帳');
+  const [drawerRefundReason, setDrawerRefundReason] = useState('');
+  const [drawerRefundedAt, setDrawerRefundedAt] = useState('');
+  const [drawerRefundProofUrl, setDrawerRefundProofUrl] = useState('');
   const [isSavingDrawer, setIsSavingDrawer] = useState(false);
   const [previewReceiptUrl, setPreviewReceiptUrl] = useState<string | null>(null);
 
@@ -233,13 +268,72 @@ export const WebAdminFinance: React.FC = () => {
     return 0;
   };
 
-  // 活動專案篩選之款項紀錄 (支援合併繳費拆分金額與 0 元活動)
+  const semesterOptions = useMemo(() => generateSemesterOptions(), []);
+
+  const handleSemesterChange = (semesterKey: string) => {
+    setSelectedSemester(semesterKey);
+    const found = semesterOptions.find((s) => s.key === semesterKey);
+    if (found && found.startDate && found.endDate) {
+      setStartDate(found.startDate);
+      setEndDate(found.endDate);
+    } else if (semesterKey === 'all') {
+      setStartDate('');
+      setEndDate('');
+    }
+  };
+
+  const handleScopeChange = (val: string) => {
+    setScopeSelection(val);
+    if (val === 'ALL' || val.startsWith('CAT_')) {
+      setSelectedEventId('ALL');
+    } else {
+      setSelectedEventId(val);
+    }
+    setRosterSelectedIds(new Set());
+  };
+
+  // 依學期 / 自訂日期區間篩選
+  const dateFilteredItems = useMemo(() => {
+    return items.filter((it) => {
+      if (!it.created_at) return true;
+      const d = it.created_at.slice(0, 10);
+      if (startDate && d < startDate) return false;
+      if (endDate && d > endDate) return false;
+      return true;
+    });
+  }, [items, startDate, endDate]);
+
+  // 活動專案或非活動類別篩選之款項紀錄 (支援合併繳費拆分金額與 0 元活動)
   const activityFilteredItems = useMemo(() => {
-    if (selectedEventId === 'ALL') return items;
+    if (scopeSelection === 'ALL') return dateFilteredItems;
+
+    if (scopeSelection === 'CAT_equipment') {
+      return dateFilteredItems.filter(
+        (p) => p.itemCategory === 'equipment' || p.sourceType === 'loan' || (p.type || '').includes('裝備')
+      );
+    }
+    if (scopeSelection === 'CAT_membership') {
+      return dateFilteredItems.filter(
+        (p) => p.itemCategory === 'membership' || (p.type || '').includes('社籍') || (p.type || '').includes('社費')
+      );
+    }
+    if (scopeSelection === 'CAT_general') {
+      return dateFilteredItems.filter(
+        (p) =>
+          p.itemCategory === 'general' &&
+          p.sourceType !== 'loan' &&
+          p.sourceType !== 'event_signup' &&
+          !(p.type || '').includes('活動') &&
+          !(p.type || '').includes('裝備') &&
+          !(p.type || '').includes('社籍') &&
+          !(p.type || '').includes('社費')
+      );
+    }
+
     const eventFee = parseEventFee(selectedEvent);
     const isFreeEvent = eventFee === 0;
 
-    return items
+    return dateFilteredItems
       .filter((p) => {
         const isTargetIdMatch = p.target_id === selectedEventId;
         const isSelectedIdsMatch = Array.isArray(p.selected_ids) && p.selected_ids.includes(`act_${selectedEventId}`);
@@ -276,7 +370,7 @@ export const WebAdminFinance: React.FC = () => {
         }
         return res;
       });
-  }, [items, selectedEventId, selectedEvent]);
+  }, [dateFilteredItems, scopeSelection, selectedEventId, selectedEvent]);
 
   // 過濾清單
   const filteredItems = useMemo(() => {
@@ -290,22 +384,21 @@ export const WebAdminFinance: React.FC = () => {
         (p.bank_last5 && p.bank_last5.includes(searchKeyword));
 
       const isPending =
+        p.status === '待確認 Checking' ||
+        p.status === '待繳費 Unpaid' ||
         p.status.includes('待確認') ||
-        p.status.includes('Checking') ||
-        p.status.includes('待繳費') ||
-        p.status.includes('Unpaid') ||
-        p.status.includes('未繳費');
+        p.status.includes('待繳費');
 
-      const isConfirmed =
-        p.status.includes('已核銷') ||
-        p.status.includes('Confirmed') ||
-        p.status.includes('已繳費') ||
-        p.status.includes('Paid');
+      const isConfirmed = p.status === '已核銷 Confirmed';
+      const isDisc = isDiscrepancyStatus(p.status);
+      const isRef = isRefundStatus(p.status);
 
       const matchStatus =
         statusFilter === 'ALL' ||
         (statusFilter === 'PENDING' && isPending) ||
-        (statusFilter === 'CONFIRMED' && isConfirmed);
+        (statusFilter === 'CONFIRMED' && isConfirmed) ||
+        (statusFilter === 'DISCREPANCY' && isDisc) ||
+        (statusFilter === 'REFUND' && isRef);
 
       const matchCategory =
         categoryFilter === 'ALL' ||
@@ -377,33 +470,106 @@ export const WebAdminFinance: React.FC = () => {
     getItemId: (item) => item.id,
   });
 
-  // 統計金額與筆數 (依據所選活動專案即時重新計算)
+  // 統計金額與筆數 (依據所選專案 / 類別即時重新計算，支援扣除已退款淨額)
+  const kpiSummary = useMemo(() => computeFinanceKpis(activityFilteredItems), [activityFilteredItems]);
+  const overallKpiSummary = useMemo(() => computeFinanceKpis(dateFilteredItems), [dateFilteredItems]);
+
+  const categoryTotals = useMemo(() => {
+    let activity = 0;
+    let equipment = 0;
+    let membership = 0;
+    let general = 0;
+
+    for (const it of dateFilteredItems) {
+      const amt = Number(it.amount) || 0;
+      const cat =
+        it.itemCategory ||
+        ((it.type || '').includes('活動') || it.sourceType === 'event_signup'
+          ? 'activity'
+          : (it.type || '').includes('裝備') || it.sourceType === 'loan'
+            ? 'equipment'
+            : (it.type || '').includes('社籍') || (it.type || '').includes('社費')
+              ? 'membership'
+              : 'general');
+
+      if (cat === 'activity') activity += amt;
+      else if (cat === 'equipment') equipment += amt;
+      else if (cat === 'membership') membership += amt;
+      else general += amt;
+    }
+
+    return { activity, equipment, membership, general };
+  }, [dateFilteredItems]);
+
+  const revenueTrendData = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const it of dateFilteredItems) {
+      const month = it.created_at ? it.created_at.slice(0, 7) : '未標記';
+      if (it.status === '已核銷 Confirmed') {
+        map[month] = (map[month] || 0) + (Number(it.amount) || 0);
+      } else if (isRefundStatus(it.status)) {
+        const net = Math.max(
+          0,
+          (Number(it.amount) || 0) -
+            (it.refund_status === '已退款 Refunded'
+              ? (Number(it.refund_amount ?? it.amount) || 0)
+              : 0)
+        );
+        map[month] = (map[month] || 0) + net;
+      }
+    }
+    return Object.keys(map)
+      .sort()
+      .map((k) => ({ label: k, amount: map[k] }));
+  }, [dateFilteredItems]);
+
+  // 異常與待核帳名冊（包含待確認、待繳費、繳費異常、待退款）
+  const unpaidOrPendingRoster = useMemo(() => {
+    return activityFilteredItems.filter(
+      (it) =>
+        it.status === '待確認 Checking' ||
+        it.status === '待繳費 Unpaid' ||
+        isDiscrepancyStatus(it.status) ||
+        (isRefundStatus(it.status) && it.refund_status !== '已退款 Refunded')
+    );
+  }, [activityFilteredItems]);
+
+  const scopeDisplayTitle = useMemo(() => {
+    if (scopeSelection === 'ALL') return '全部款項';
+    if (scopeSelection === 'CAT_equipment') return '裝備租借（非活動類別）';
+    if (scopeSelection === 'CAT_membership') return '社籍社費（非活動類別）';
+    if (scopeSelection === 'CAT_general') return '一般款項（非活動類別）';
+    return selectedEvent ? `${selectedEvent.name}${selectedEvent.startDate ? ` (${selectedEvent.startDate})` : ''}` : '指定活動專案';
+  }, [scopeSelection, selectedEvent]);
+
+  const periodDisplayLabel = useMemo(() => {
+    const sem = semesterOptions.find((s) => s.key === selectedSemester);
+    if (startDate || endDate) {
+      return `${startDate || '起'} 至 ${endDate || '今'}`;
+    }
+    return sem ? sem.label : '全期';
+  }, [semesterOptions, selectedSemester, startDate, endDate]);
+
   const stats = useMemo(() => {
     let pendingCount = 0;
     let pendingAmount = 0;
     let confirmedCount = 0;
     let confirmedAmount = 0;
+    let discrepancyCount = 0;
+    let refundCount = 0;
 
     activityFilteredItems.forEach((p) => {
-      const isPending =
-        p.status.includes('待確認') ||
-        p.status.includes('Checking') ||
-        p.status.includes('待繳費') ||
-        p.status.includes('Unpaid') ||
-        p.status.includes('未繳費');
-
-      const isConfirmed =
-        p.status.includes('已核銷') ||
-        p.status.includes('Confirmed') ||
-        p.status.includes('已繳費') ||
-        p.status.includes('Paid');
-
-      if (isPending) {
-        pendingCount++;
+      if (isDiscrepancyStatus(p.status)) {
+        discrepancyCount++;
         pendingAmount += Number(p.amount) || 0;
-      } else if (isConfirmed) {
+      } else if (isRefundStatus(p.status)) {
+        refundCount++;
+      } else if (p.status === '已核銷 Confirmed') {
         confirmedCount++;
         confirmedAmount += Number(p.amount) || 0;
+      } else {
+        pendingCount++;
+        pendingAmount += Number(p.amount) || 0;
       }
     });
 
@@ -412,6 +578,8 @@ export const WebAdminFinance: React.FC = () => {
       pendingAmount,
       confirmedCount,
       confirmedAmount,
+      discrepancyCount,
+      refundCount,
       totalCount: activityFilteredItems.length
     };
   }, [activityFilteredItems]);
@@ -548,10 +716,75 @@ export const WebAdminFinance: React.FC = () => {
   // 開啟右側滑出式編輯視窗
   const handleOpenDrawer = (item: AdminFinanceItem) => {
     setEditingItem(item);
-    setDrawerStatus(item.status as any || '待確認 Checking');
+    setDrawerStatus(item.status || '待確認 Checking');
     setDrawerNotificationStatus((item.notification_status as any) === '已通知' ? '已通知' : '未通知');
     setDrawerNotes(item.officer_notes || '');
+    setDrawerActualAmount(
+      item.actual_amount !== null && item.actual_amount !== undefined
+        ? String(item.actual_amount)
+        : ''
+    );
+    setDrawerDiscrepancyReasons(Array.isArray(item.discrepancy_reasons) ? item.discrepancy_reasons : []);
+    setDrawerDiscrepancyNote(item.discrepancy_note || '');
+    setDrawerSendDiscrepancyNotice(false);
+    setDrawerRefundStatus(
+      item.refund_status === '已退款 Refunded' ? '已退款 Refunded' : '待退款 Refund Pending'
+    );
+    setDrawerRefundAmount(
+      item.refund_amount !== null && item.refund_amount !== undefined
+        ? String(item.refund_amount)
+        : String(item.amount || 0)
+    );
+    setDrawerRefundMethod(item.refund_method === '現金' ? '現金' : '銀行轉帳');
+    setDrawerRefundReason(item.refund_reason || '');
+    setDrawerRefundedAt(item.refunded_at ? item.refunded_at.slice(0, 16) : '');
+    setDrawerRefundProofUrl(item.refund_proof_url || '');
+    if (item.proof_image_url) {
+      setPreviewReceiptUrl(item.proof_image_url);
+    }
     setDrawerOpen(true);
+  };
+
+  // 異常與待核帳名冊批次催繳
+  const handleBatchRosterReminder = async () => {
+    const targets = unpaidOrPendingRoster.filter((it) => rosterSelectedIds.has(it.id));
+    if (targets.length === 0) return;
+
+    const withLineId = targets.filter((it) => Boolean(it.line_user_id));
+    if (withLineId.length === 0) {
+      setErrorMsg('所選社員皆尚未綁定 LINE 帳號，無法發送催繳通知。');
+      return;
+    }
+
+    setIsBatchReminding(true);
+    setErrorMsg(null);
+    let okCount = 0;
+    const failMessages: string[] = [];
+
+    for (const item of withLineId) {
+      try {
+        await notifyDispatcher('notify_payment_reminder', {
+          paymentId: item.id,
+          userName: item.name,
+          amount: item.amount,
+          items: item.type,
+          lineUserId: item.line_user_id,
+          remindedBy: session.displayName || '財務幹部',
+        });
+        okCount++;
+      } catch (err: any) {
+        failMessages.push(`${item.name}: ${err?.message || String(err)}`);
+      }
+    }
+
+    if (failMessages.length > 0) {
+      setErrorMsg(`批次催繳部分失敗 (${okCount}/${withLineId.length})：${failMessages.join('；')}`);
+    } else {
+      setSuccessMsg(`已成功向 ${okCount} 位社員發送 LINE 繳費提醒通知！`);
+      setTimeout(() => setSuccessMsg(null), 3000);
+      setRosterSelectedIds(new Set());
+    }
+    setIsBatchReminding(false);
   };
 
   const handleCloseDrawer = () => {
@@ -840,15 +1073,31 @@ export const WebAdminFinance: React.FC = () => {
     setIsSavingDrawer(true);
     setErrorMsg(null);
 
+    const isDiscrepancy = isDiscrepancyStatus(drawerStatus);
+    const isRefund = isRefundStatus(drawerStatus);
+    const parsedActualAmount =
+      drawerActualAmount.trim() === '' ? null : Number(drawerActualAmount);
+    const parsedRefundAmount =
+      drawerRefundAmount.trim() === '' ? Number(editingItem.amount || 0) : Number(drawerRefundAmount);
+    const formattedRefundedAt =
+      drawerRefundedAt.trim() !== ''
+        ? new Date(drawerRefundedAt).toISOString()
+        : drawerRefundStatus === '已退款 Refunded'
+          ? new Date().toISOString()
+          : null;
+
     try {
-      // 判定是否發送 LINE 推播通知（若改為「已核銷 Confirmed」且通知狀態為「未通知」）
-      const shouldNotify =
+      // 判定是否發送 LINE 推播通知
+      const shouldNotifyConfirmed =
         drawerStatus === '已核銷 Confirmed' &&
         drawerNotificationStatus === '未通知' &&
         Boolean(editingItem.line_user_id);
+      const shouldNotifyDiscrepancy =
+        isDiscrepancy && drawerSendDiscrepancyNotice && Boolean(editingItem.line_user_id);
+
       let finalNotificationStatus = drawerNotificationStatus;
 
-      if (shouldNotify) {
+      if (shouldNotifyConfirmed) {
         try {
           await notifyDispatcher('notify_payment_confirmed', {
             paymentId: editingItem.id,
@@ -858,15 +1107,29 @@ export const WebAdminFinance: React.FC = () => {
             lineUserId: editingItem.line_user_id,
             confirmedBy: session.displayName || '電腦工作站幹部審核'
           });
-
           finalNotificationStatus = '已通知';
         } catch (e) {
           console.warn('[WebAdminFinance] 推播呼叫異常:', e);
+        }
+      } else if (shouldNotifyDiscrepancy) {
+        try {
+          await notifyDispatcher('notify_payment_reminder', {
+            paymentId: editingItem.id,
+            userName: editingItem.name,
+            amount: editingItem.amount,
+            items: `${editingItem.type}${drawerDiscrepancyNote ? `（異常：${drawerDiscrepancyNote}）` : ''}`,
+            lineUserId: editingItem.line_user_id,
+            remindedBy: session.displayName || '財務幹部',
+          });
+          finalNotificationStatus = '已通知';
+        } catch (e) {
+          console.warn('[WebAdminFinance] 異常補件通知呼叫異常:', e);
         }
       }
 
       const res = await updatePaymentAndLinkedStatusInSupabase({
         paymentId: editingItem.id,
+        client,
         sourceType: editingItem.sourceType,
         targetType: editingItem.target_type,
         targetId: editingItem.target_id,
@@ -877,7 +1140,15 @@ export const WebAdminFinance: React.FC = () => {
         officerUserId: session.userId,
         paymentType: editingItem.type,
         notificationStatus: finalNotificationStatus,
-        client
+        actualAmount: isDiscrepancy ? parsedActualAmount : null,
+        discrepancyReasons: isDiscrepancy ? drawerDiscrepancyReasons : null,
+        discrepancyNote: isDiscrepancy ? drawerDiscrepancyNote : null,
+        refundStatus: isRefund ? drawerRefundStatus : null,
+        refundAmount: isRefund ? parsedRefundAmount : null,
+        refundMethod: isRefund ? drawerRefundMethod : null,
+        refundReason: isRefund ? drawerRefundReason : null,
+        refundedAt: isRefund ? formattedRefundedAt : null,
+        refundProofUrl: isRefund ? (drawerRefundProofUrl || null) : null
       });
 
       if (!res.success) {
@@ -893,27 +1164,42 @@ export const WebAdminFinance: React.FC = () => {
               payment_status:
                 drawerStatus === '已核銷 Confirmed'
                   ? '已繳費 Paid'
-                  : drawerStatus === '待繳費 Unpaid'
-                    ? '未繳費 Unpaid'
-                    : '待確認 Checking',
+                  : isRefund
+                    ? (drawerRefundStatus === '已退款 Refunded' ? '未繳費 Unpaid' : '已繳費 Paid')
+                    : (drawerStatus === '待繳費 Unpaid' || isDiscrepancy || isVoidedStatus(drawerStatus))
+                      ? '未繳費 Unpaid'
+                      : '待確認 Checking',
               notification_status: finalNotificationStatus,
-              officer_notes: drawerNotes
+              officer_notes: drawerNotes,
+              actual_amount: isDiscrepancy ? parsedActualAmount : p.actual_amount,
+              discrepancy_reasons: isDiscrepancy ? drawerDiscrepancyReasons : p.discrepancy_reasons,
+              discrepancy_note: isDiscrepancy ? drawerDiscrepancyNote : p.discrepancy_note,
+              refund_status: isRefund ? drawerRefundStatus : p.refund_status,
+              refund_amount: isRefund ? parsedRefundAmount : p.refund_amount,
+              refund_method: isRefund ? drawerRefundMethod : p.refund_method,
+              refund_reason: isRefund ? drawerRefundReason : p.refund_reason,
+              refunded_at: isRefund ? formattedRefundedAt : p.refunded_at,
+              refund_proof_url: isRefund ? (drawerRefundProofUrl || null) : p.refund_proof_url,
             }
             : p
         )
       );
 
-      setSuccessMsg(`款項單號 [${editingItem.id}] 狀態已更新為「${drawerStatus}」！`);
+      setSuccessMsg(`款項單號 [${editingItem.id}] 狀態已更新為「${getStatusShortLabel({ status: drawerStatus, refund_status: drawerRefundStatus })}」！`);
       setTimeout(() => setSuccessMsg(null), 3000);
 
       logWebAuditAction(client, session.userId, 'UPDATE_PAYMENT_STATUS', 'payment', editingItem.id, {
         status: drawerStatus,
         notificationStatus: finalNotificationStatus,
-        officerNotes: drawerNotes
+        officerNotes: drawerNotes,
+        actualAmount: isDiscrepancy ? parsedActualAmount : undefined,
+        refundStatus: isRefund ? drawerRefundStatus : undefined,
+        refundAmount: isRefund ? parsedRefundAmount : undefined,
       });
 
       setDrawerOpen(false);
       setEditingItem(null);
+      setPreviewReceiptUrl(null);
     } catch (err: any) {
       console.error('[WebAdminFinance] handleSaveDrawer error:', err);
       setErrorMsg(err.message || String(err));
@@ -922,254 +1208,629 @@ export const WebAdminFinance: React.FC = () => {
     }
   };
 
-  const getStatusBadge = (status: string) => {
-    if (status.includes('已核銷') || status.includes('Confirmed') || status.includes('已繳費') || status.includes('Paid')) {
-      return <span className="web-admin-badge web-admin-badge-success">已核銷 Confirmed</span>;
+  const getStatusBadge = (itemOrStatus: AdminFinanceItem | string) => {
+    const status = typeof itemOrStatus === 'string' ? itemOrStatus : itemOrStatus.status;
+    const refundSt = typeof itemOrStatus === 'string' ? undefined : itemOrStatus.refund_status;
+
+    if (status === '已核銷 Confirmed' || status.includes('Confirmed') || status.includes('Paid')) {
+      return <span className="web-admin-badge web-admin-badge-success">已核銷</span>;
     }
-    if (status.includes('待確認') || status.includes('Checking')) {
-      return <span className="web-admin-badge web-admin-badge-warning">待確認 Checking</span>;
+    if (isDiscrepancyStatus(status)) {
+      return <span className="web-admin-badge web-admin-badge-danger">繳費異常</span>;
     }
-    return <span className="web-admin-badge web-admin-badge-info">待繳費 Unpaid</span>;
+    if (isRefundStatus(status)) {
+      return refundSt === '已退款 Refunded'
+        ? <span className="web-admin-badge web-admin-badge-neutral">已退款</span>
+        : <span className="web-admin-badge web-admin-badge-info">待退款</span>;
+    }
+    if (status === '待確認 Checking' || status.includes('Checking')) {
+      return <span className="web-admin-badge web-admin-badge-warning">待確認</span>;
+    }
+    if (isVoidedStatus(status)) {
+      return <span className="web-admin-badge web-admin-badge-neutral">已作廢</span>;
+    }
+    return <span className="web-admin-badge web-admin-badge-danger">待繳費</span>;
   };
+
+  const activeKpi = reportMode === 'detail' ? kpiSummary : overallKpiSummary;
 
   return (
     <>
       {/* 訊息提示 */}
       {errorMsg && (
-        <div className="web-admin-error-banner">
+        <div className="web-admin-error-banner wa-no-print">
           <AlertCircle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
           <div>{errorMsg}</div>
         </div>
       )}
 
       {successMsg && (
-        <div style={{ backgroundColor: 'rgba(5, 150, 105, 0.1)', border: '1px solid rgba(5, 150, 105, 0.3)', color: '#047857', padding: '10px 16px', borderRadius: 6, display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.88rem', fontWeight: 600 }}>
+        <div className="wa-no-print" style={{ backgroundColor: 'rgba(5, 150, 105, 0.1)', border: '1px solid rgba(5, 150, 105, 0.3)', color: '#047857', padding: '10px 16px', borderRadius: 6, display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.88rem', fontWeight: 600 }}>
           <CheckCircle2 size={16} />
           <span>{successMsg}</span>
         </div>
       )}
 
-      {/* 統計概覽卡片 */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
-        <div style={{ background: '#ffffff', border: '1px solid var(--wa-border)', borderRadius: 8, padding: 14, textAlign: 'left' }}>
-          <div style={{ fontSize: '0.8rem', color: 'var(--wa-text-muted)', marginBottom: 4 }}>待確認 / 待繳費總額</div>
-          <div style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--wa-warning)' }}>
-            ${stats.pendingAmount}
+      {/* 頂部單行控制列（對齊 Stitch 精簡版面） */}
+      <div className="wa-finance-control-bar wa-no-print">
+        <div className="wa-finance-control-left">
+          <div className="wa-segmented-control">
+            <button
+              type="button"
+              className={`wa-segmented-btn ${reportMode === 'detail' ? 'active' : ''}`}
+              onClick={() => setReportMode('detail')}
+            >
+              <BarChart3 size={14} />
+              <span>活動 / 類別明細</span>
+            </button>
+            <button
+              type="button"
+              className={`wa-segmented-btn ${reportMode === 'overall' ? 'active' : ''}`}
+              onClick={() => setReportMode('overall')}
+            >
+              <TrendingUp size={14} />
+              <span>全社綜合走勢</span>
+            </button>
           </div>
-          <div style={{ fontSize: '0.78rem', color: 'var(--wa-text-muted)', marginTop: 2 }}>
-            共 {stats.pendingCount} 筆款項
+
+          <div className="wa-control-field">
+            <span className="wa-control-label">學期篩選</span>
+            <select
+              className="web-admin-select wa-control-select"
+              value={selectedSemester}
+              onChange={(e) => handleSemesterChange(e.target.value)}
+            >
+              {semesterOptions.map((opt) => (
+                <option key={opt.key} value={opt.key}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="wa-control-field">
+            <span className="wa-control-label">自訂起訖</span>
+            <div className="wa-control-date-pair">
+              <input
+                type="date"
+                className="web-admin-input wa-control-date"
+                value={startDate}
+                onChange={(e) => {
+                  setStartDate(e.target.value);
+                  setSelectedSemester('custom');
+                }}
+                title="起始日期"
+              />
+              <span style={{ fontSize: '0.8rem', color: 'var(--wa-text-muted)' }}>至</span>
+              <input
+                type="date"
+                className="web-admin-input wa-control-date"
+                value={endDate}
+                onChange={(e) => {
+                  setEndDate(e.target.value);
+                  setSelectedSemester('custom');
+                }}
+                title="結束日期"
+              />
+            </div>
+          </div>
+
+          {reportMode === 'detail' && (
+            <div className="wa-control-field wa-control-scope">
+              <span className="wa-control-label">選擇專案 / 類別</span>
+              <select
+                className="web-admin-select wa-control-select"
+                value={scopeSelection}
+                onChange={(e) => handleScopeChange(e.target.value)}
+              >
+                <optgroup label="全社與非活動類別">
+                  <option value="ALL">全部活動款項與類別</option>
+                  <option value="CAT_equipment">裝備租借（非活動類別）</option>
+                  <option value="CAT_membership">社籍社費（非活動類別）</option>
+                  <option value="CAT_general">一般款項（非活動類別）</option>
+                </optgroup>
+                {activeEvents.length > 0 && (
+                  <optgroup label="進行中 / 報名中活動">
+                    {activeEvents.map((ev) => (
+                      <option key={ev.id} value={ev.id}>
+                        {ev.name}{ev.startDate ? ` (${ev.startDate})` : ''}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {upcomingEvents.length > 0 && (
+                  <optgroup label="籌備中 / 未來活動">
+                    {upcomingEvents.map((ev) => (
+                      <option key={ev.id} value={ev.id}>
+                        {ev.name}{ev.startDate ? ` (${ev.startDate})` : ''}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {pastEvents.length > 0 && (
+                  <optgroup label="已結束歷史活動">
+                    {pastEvents.map((ev) => (
+                      <option key={ev.id} value={ev.id}>
+                        {ev.name}{ev.startDate ? ` (${ev.startDate})` : ''}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+              </select>
+            </div>
+          )}
+        </div>
+
+        <div className="wa-finance-control-right">
+          <button
+            type="button"
+            className="web-admin-btn web-admin-btn-secondary wa-control-icon-btn"
+            onClick={() => {
+              setExportDefaultMode('csv');
+              setExportPreviewOpen(true);
+            }}
+            title="匯出報表預覽 (CSV)"
+            aria-label="匯出報表預覽"
+          >
+            <Download size={15} />
+          </button>
+          <button
+            type="button"
+            className="web-admin-btn web-admin-btn-secondary wa-control-icon-btn"
+            onClick={() => {
+              setExportDefaultMode('print');
+              setExportPreviewOpen(true);
+            }}
+            title="友善列印 / PDF 預覽"
+            aria-label="友善列印 / PDF"
+          >
+            <Printer size={15} />
+          </button>
+          <button
+            type="button"
+            className="web-admin-btn web-admin-btn-primary"
+            style={{ padding: '6px 12px', fontSize: '0.82rem' }}
+            onClick={() => setAddPaymentDrawerOpen(true)}
+            title="新增繳費項目或發布活動額外費用"
+          >
+            <Plus size={14} />
+            <span>新增繳費項目</span>
+          </button>
+        </div>
+      </div>
+
+      {/* 4 欄式 KPI 摘要列（第 2 欄為扣除退款後之實收淨額） */}
+      <div className="wa-finance-kpi-row">
+        <div className="wa-finance-kpi-card">
+          <div className="wa-finance-kpi-label">應收總額</div>
+          <div className="wa-finance-kpi-val wa-tabular-nums">
+            NT$ {activeKpi.expectedTotal.toLocaleString()}
+          </div>
+          <div className="wa-finance-kpi-sub">
+            共 {activeKpi.totalCount} 筆對帳名額
           </div>
         </div>
 
-        <div style={{ background: '#ffffff', border: '1px solid var(--wa-border)', borderRadius: 8, padding: 14, textAlign: 'left' }}>
-          <div style={{ fontSize: '0.8rem', color: 'var(--wa-text-muted)', marginBottom: 4 }}>已核銷入帳總額</div>
-          <div style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--wa-success)' }}>
-            ${stats.confirmedAmount}
+        <div className="wa-finance-kpi-card is-success">
+          <div className="wa-finance-kpi-label">實收淨額</div>
+          <div className="wa-finance-kpi-val wa-tabular-nums">
+            NT$ {activeKpi.netConfirmedTotal.toLocaleString()}
           </div>
-          <div style={{ fontSize: '0.78rem', color: 'var(--wa-text-muted)', marginTop: 2 }}>
-            共 {stats.confirmedCount} 筆款項
+          <div className="wa-finance-kpi-sub">
+            已核銷 NT$ {activeKpi.confirmedGrossTotal.toLocaleString()}
+            {activeKpi.refundedTotal > 0 ? ` · 已扣除退款 NT$ ${activeKpi.refundedTotal.toLocaleString()}` : ' · 已完成對帳入帳'}
           </div>
         </div>
 
-        <div style={{ background: '#ffffff', border: '1px solid var(--wa-border)', borderRadius: 8, padding: 14, textAlign: 'left' }}>
-          <div style={{ fontSize: '0.8rem', color: 'var(--wa-text-muted)', marginBottom: 4 }}>
-            {selectedEventId === 'ALL' ? '全部財務款項紀錄' : `${selectedEvent?.name || '指定活動'} 款項紀錄`}
+        <div className="wa-finance-kpi-card is-warning">
+          <div className="wa-finance-kpi-label">待核銷 / 異常待繳</div>
+          <div className="wa-finance-kpi-val wa-tabular-nums">
+            NT$ {activeKpi.pendingTotal.toLocaleString()}
           </div>
-          <div style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--wa-primary)' }}>
-            {stats.totalCount} 筆
+          <div className="wa-finance-kpi-sub">
+            待確認 NT$ {activeKpi.checkingTotal.toLocaleString()} / 待繳 NT$ {activeKpi.unpaidTotal.toLocaleString()}
+            {activeKpi.discrepancyTotal > 0 ? ` / 異常 NT$ ${activeKpi.discrepancyTotal.toLocaleString()}` : ''}
           </div>
-          <div style={{ fontSize: '0.78rem', color: 'var(--wa-text-muted)', marginTop: 2 }}>
-            {selectedEventId === 'ALL' ? '包含申報、活動與租借應收' : '本活動全部登記款項'}
+        </div>
+
+        <div className="wa-finance-kpi-card">
+          <div className="wa-finance-kpi-label">繳費達成率</div>
+          <div className="wa-finance-kpi-val wa-tabular-nums">
+            {activeKpi.completionRate.toFixed(1)}%
+          </div>
+          <div className="wa-finance-kpi-sub">
+            {activeKpi.pendingRefundTotal > 0
+              ? `另有待退款 NT$ ${activeKpi.pendingRefundTotal.toLocaleString()}`
+              : '實收淨額佔應收比例'}
           </div>
         </div>
       </div>
 
-      {/* 工具列 (Notion 極簡無框工具列) */}
-      <WebAdminToolbar
-        search={{
-          value: searchKeyword,
-          onChange: setSearchKeyword,
-          placeholder: '搜尋姓名、單號、末五碼...',
-        }}
-        filters={[
-          {
-            key: 'event',
-            label: '活動項目',
-            selected: selectedEventId,
-            onChange: setSelectedEventId,
-            options: [
-              { value: 'ALL', label: '全部活動款項', icon: <Calendar size={13} /> },
-              ...activeEvents.map((ev) => ({
-                value: ev.id,
-                label: `${ev.name}${ev.startDate ? ` (${ev.startDate})` : ''}`,
-                subGroup: '進行中 / 報名中活動',
-                icon: <Calendar size={13} />,
-              })),
-              ...upcomingEvents.map((ev) => ({
-                value: ev.id,
-                label: `${ev.name}${ev.startDate ? ` (${ev.startDate})` : ''}`,
-                subGroup: '籌備中 / 未來活動',
-                icon: <Calendar size={13} />,
-              })),
-              ...pastEvents.map((ev) => ({
-                value: ev.id,
-                label: `${ev.name}${ev.startDate ? ` (${ev.startDate})` : ''}`,
-                subGroup: '已結束歷史活動',
-                icon: <Calendar size={13} />,
-              })),
-            ],
-          },
-          {
-            key: 'status',
-            label: '核銷狀態',
-            selected: statusFilter,
-            onChange: (val) => setStatusFilter(val as 'ALL' | 'PENDING' | 'CONFIRMED'),
-            options: [
-              { value: 'ALL', label: `全部狀態 (${activityFilteredItems.length})`, icon: <CheckCircle2 size={13} /> },
-              { value: 'PENDING', label: `待確認 / 待繳費 (${stats.pendingCount})`, icon: <Clock size={13} /> },
-              { value: 'CONFIRMED', label: `已核銷 (${stats.confirmedCount})`, icon: <CheckCircle2 size={13} /> },
-            ],
-          },
-          {
-            key: 'category',
-            label: '款項類別',
-            selected: categoryFilter,
-            onChange: setCategoryFilter,
-            options: [
-              { value: 'ALL', label: '全體款項類別', icon: <Tag size={13} /> },
-              { value: 'activity', label: '活動費用', icon: <Tag size={13} /> },
-              { value: 'equipment', label: '裝備租借', icon: <Tag size={13} /> },
-              { value: 'membership', label: '社籍社費', icon: <Tag size={13} /> },
-            ],
-          },
-        ]}
-        sort={{
-          value: sortMethod,
-          defaultValue: 'TIME_DESC',
-          onChange: (val) => setSortMethod(val as typeof sortMethod),
-          options: [
-            { value: 'TIME_DESC', label: '時間戳記：新到舊', icon: <Clock size={13} /> },
-            { value: 'TIME_ASC', label: '時間戳記：舊到新', icon: <Clock size={13} /> },
-            { value: 'AMOUNT_DESC', label: '金額：高到低', icon: <DollarSign size={13} /> },
-            { value: 'AMOUNT_ASC', label: '金額：低到高', icon: <DollarSign size={13} /> },
-            { value: 'STATUS', label: '核銷狀態排序', icon: <CheckCircle2 size={13} /> },
-          ],
-        }}
-        secondaryActions={[
-          {
-            key: 'visibility',
-            icon: <Eye size={15} />,
-            title: '顯示與隱藏項目',
-            active: hiddenColumns.length > 0 || hiddenRowIds.size > 0,
-            onClick: () => setShowHiddenMenu((prev) => !prev),
-            popoverOpen: showHiddenMenu,
-            onPopoverClose: () => setShowHiddenMenu(false),
-            popoverContent: (
-              <div ref={hiddenMenuRef} className="wa-dropdown-panel" style={{ left: 0, right: 'auto' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 6, borderBottom: '1px solid var(--wa-border)' }}>
-                  <span style={{ fontWeight: 700, fontSize: '0.86rem', color: '#1e293b' }}>欄位與列可見度</span>
-                  <button
-                    type="button"
-                    onClick={unhideAllColumnsAndRows}
-                    style={{ background: 'none', border: 'none', color: 'var(--wa-primary)', fontSize: '0.78rem', cursor: 'pointer', fontWeight: 600 }}
-                  >
-                    全部顯示
-                  </button>
+      {/* 雙欄視覺化分析圖表區 */}
+      <div className="wa-finance-charts-row">
+        {reportMode === 'detail' ? (
+          <>
+            <ExpectedVsReceivedBar
+              expected={kpiSummary.expectedTotal}
+              received={kpiSummary.netConfirmedTotal}
+              pending={kpiSummary.checkingTotal}
+            />
+            <StatusDonutChart
+              confirmed={kpiSummary.confirmedCount}
+              checking={kpiSummary.checkingCount}
+              unpaid={kpiSummary.unpaidCount}
+              total={kpiSummary.totalCount}
+              confirmedAmount={kpiSummary.netConfirmedTotal}
+              checkingAmount={kpiSummary.checkingTotal}
+              unpaidAmount={kpiSummary.unpaidTotal + kpiSummary.discrepancyTotal}
+              totalAmount={kpiSummary.expectedTotal}
+            />
+          </>
+        ) : (
+          <>
+            <CategoryDonutChart
+              activity={categoryTotals.activity}
+              equipment={categoryTotals.equipment}
+              membership={categoryTotals.membership}
+              general={categoryTotals.general}
+            />
+            <RevenueTrendChart data={revenueTrendData} />
+          </>
+        )}
+      </div>
+
+      {/* 底部卡片：對帳明細與催繳名冊（支援「異常與待核帳」↔「完整明細表格」切換） */}
+      <div className="wa-finance-bottom-card">
+        <div className="wa-finance-bottom-header">
+          <div>
+            <h3 className="wa-finance-bottom-title">對帳明細與催繳名冊</h3>
+            <div className="wa-finance-bottom-sub">
+              切換檢視異常待核帳清單，或展開完整試算表核對繳費時間與匯款截圖
+            </div>
+          </div>
+
+          <div className="wa-finance-bottom-controls wa-no-print">
+            <div className="wa-segmented-control">
+              <button
+                type="button"
+                className={`wa-segmented-btn ${bottomViewMode === 'pending' ? 'active' : ''}`}
+                onClick={() => setBottomViewMode('pending')}
+              >
+                <Bell size={13} />
+                <span>異常與待核帳 ({unpaidOrPendingRoster.length})</span>
+              </button>
+              <button
+                type="button"
+                className={`wa-segmented-btn ${bottomViewMode === 'table' ? 'active' : ''}`}
+                onClick={() => setBottomViewMode('table')}
+              >
+                <TableIcon size={13} />
+                <span>完整明細表格 ({activityFilteredItems.length})</span>
+              </button>
+            </div>
+            <span className="web-admin-badge web-admin-badge-warning">
+              {unpaidOrPendingRoster.length} 位待處理
+            </span>
+          </div>
+        </div>
+
+        {bottomViewMode === 'pending' ? (
+          <div>
+            {unpaidOrPendingRoster.length > 0 && (
+              <div className="wa-batch-roster-bar wa-no-print">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: '0.84rem', fontWeight: 600 }}>
+                    <input
+                      type="checkbox"
+                      className="wa-checkbox"
+                      checked={
+                        unpaidOrPendingRoster.length > 0 &&
+                        unpaidOrPendingRoster.every((it) => rosterSelectedIds.has(it.id))
+                      }
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          setRosterSelectedIds(new Set(unpaidOrPendingRoster.map((it) => it.id)));
+                        } else {
+                          setRosterSelectedIds(new Set());
+                        }
+                      }}
+                    />
+                    <span>全選 ({unpaidOrPendingRoster.length})</span>
+                  </label>
+                  {rosterSelectedIds.size > 0 && (
+                    <span className="wa-tabular-nums" style={{ fontSize: '0.82rem', color: 'var(--wa-text-muted)' }}>
+                      已選取 {rosterSelectedIds.size} 位社員（合計待收 NT${' '}
+                      {unpaidOrPendingRoster
+                        .filter((it) => rosterSelectedIds.has(it.id))
+                        .reduce((acc, it) => acc + (Number(it.amount) || 0), 0)
+                        .toLocaleString()}
+                      ）
+                    </span>
+                  )}
                 </div>
 
-                {hiddenRowIds.size > 0 && (
-                  <div style={{ padding: '6px 8px', background: '#f8fafc', borderRadius: 6, fontSize: '0.8rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span>已隱藏 {hiddenRowIds.size} 列</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  {rosterSelectedIds.size > 0 && (
                     <button
                       type="button"
-                      onClick={() => unhideAllColumnsAndRows()}
-                      style={{ background: 'none', border: 'none', color: 'var(--wa-primary)', cursor: 'pointer', fontSize: '0.78rem' }}
+                      className="web-admin-btn web-admin-btn-secondary"
+                      style={{ padding: '5px 10px', fontSize: '0.8rem' }}
+                      onClick={() => setRosterSelectedIds(new Set())}
                     >
-                      還原所有列
+                      清除選取
                     </button>
-                  </div>
-                )}
+                  )}
+                  <button
+                    type="button"
+                    className="web-admin-btn web-admin-btn-primary"
+                    style={{ padding: '5px 12px', fontSize: '0.8rem' }}
+                    disabled={rosterSelectedIds.size === 0 || isBatchReminding}
+                    onClick={handleBatchRosterReminder}
+                  >
+                    {isBatchReminding ? <Loader2 size={13} className="animate-spin" /> : <Bell size={13} />}
+                    <span>批次發送 LINE 催繳 ({rosterSelectedIds.size})</span>
+                  </button>
+                </div>
+              </div>
+            )}
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 240, overflowY: 'auto', paddingRight: 4 }}>
-                  {FINANCE_COLUMNS.map((col) => {
-                    const isHidden = hiddenColumns.includes(col.key);
-                    return (
-                      <label key={col.key} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.82rem', cursor: 'pointer' }}>
+            {unpaidOrPendingRoster.length === 0 ? (
+              <div className="wa-report-empty-roster" style={{ margin: 16 }}>
+                <CheckCircle2 size={30} style={{ color: 'var(--wa-primary)' }} />
+                <p style={{ margin: '8px 0 0', fontWeight: 600 }}>目前篩選範圍所有名單皆已完成核銷！</p>
+                <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--wa-text-muted)' }}>無滯留未繳費或異常帳款</p>
+              </div>
+            ) : (
+              <div className="wa-inline-roster-list">
+                {unpaidOrPendingRoster.map((item) => {
+                  const isChecked = rosterSelectedIds.has(item.id);
+                  return (
+                    <div
+                      key={`${item.sourceType}_${item.id}`}
+                      className={`wa-inline-roster-row ${isChecked ? 'selected' : ''}`}
+                    >
+                      <div className="wa-inline-roster-main">
                         <input
                           type="checkbox"
                           className="wa-checkbox"
-                          checked={!isHidden}
+                          checked={isChecked}
                           onChange={() => {
-                            if (isHidden) unhideColumn(col.key);
-                            else hideColumn(col.key);
+                            const next = new Set(rosterSelectedIds);
+                            if (next.has(item.id)) next.delete(item.id);
+                            else next.add(item.id);
+                            setRosterSelectedIds(next);
                           }}
                         />
-                        <span>{col.label}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-            ),
-          },
-          {
-            key: 'reset-widths',
-            icon: <ArrowLeftRight size={15} />,
-            title: '一鍵恢復預設欄寬與順序',
-            onClick: resetColumnWidthsAndHeights,
-          },
-        ]}
-        refresh={{
-          onClick: loadData,
-          loading,
-          title: '重新整理財務款項清單',
-        }}
-        extraRightElement={
-          <>
-            {selectedIds.size > 0 && (
-              <button
-                type="button"
-                className="web-admin-btn"
-                onClick={handleBatchVerify}
-                disabled={loading}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', fontSize: '0.82rem' }}
-              >
-                <Check size={14} />
-                <span>批次核銷 ({selectedIds.size} 筆)</span>
-              </button>
-            )}
-            <span style={{ fontSize: '0.8rem', color: 'var(--wa-text-subtle)' }}>
-              {filteredItems.length} 筆
-            </span>
-          </>
-        }
-        rightActions={[
-          {
-            key: 'finance-report',
-            label: '財務分析報表',
-            icon: <BarChart3 size={14} />,
-            title: '開啟財務分析報表與視覺化圖表',
-            onClick: () => setReportDrawerOpen(true),
-          },
-          {
-            key: 'batch-notify',
-            label: '一鍵發送通知',
-            icon: isBatchNotifying ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />,
-            title: '發送 LINE 核銷通知給所有符合「已核銷且未通知」之申報人',
-            onClick: handleBatchNotify,
-            disabled: isBatchNotifying || loading,
-          },
-        ]}
-        primaryAction={{
-          label: '新增繳費項目',
-          icon: <Plus size={15} />,
-          onClick: () => setAddPaymentDrawerOpen(true),
-          title: '新增繳費項目或發布活動額外費用',
-        }}
-      />
+                        <span className="wa-report-roster-name">{item.name}</span>
+                        {getStatusBadge(item)}
+                        <span className="wa-tabular-nums" style={{ fontSize: '0.84rem', fontWeight: 600 }}>
+                          應繳 NT$ {Number(item.amount || 0).toLocaleString()}
+                        </span>
+                        {item.is_combined && (
+                          <span className="web-admin-badge web-admin-badge-neutral">
+                            合併繳費，總額 NT$ {Number(item.combined_total || item.original_amount || 0).toLocaleString()}
+                          </span>
+                        )}
+                        {item.bank_last5 && (
+                          <span style={{ fontSize: '0.8rem', color: 'var(--wa-text-muted)', fontFamily: 'monospace' }}>
+                            末五碼: {item.bank_last5}
+                          </span>
+                        )}
+                        {item.created_at && (
+                          <span className="wa-tabular-nums" style={{ fontSize: '0.78rem', color: 'var(--wa-text-subtle)' }}>
+                            {new Date(item.created_at).toLocaleString('zh-TW', { hour12: false })}
+                          </span>
+                        )}
+                        {(item.discrepancy_note || item.refund_reason || item.notes || item.officer_notes) && (
+                          <span style={{ fontSize: '0.8rem', color: 'var(--wa-text-muted)' }}>
+                            {item.discrepancy_note || item.refund_reason || item.notes || item.officer_notes}
+                          </span>
+                        )}
+                      </div>
 
-      {/* 財務紀錄資料表格 */}
-      <div className="web-admin-grid-container">
+                      <div className="wa-inline-roster-actions wa-no-print">
+                        <button
+                          type="button"
+                          className="web-admin-btn web-admin-btn-secondary"
+                          style={{ padding: '4px 10px', fontSize: '0.78rem' }}
+                          onClick={() => handleOpenDrawer(item)}
+                        >
+                          <Eye size={13} />
+                          <span>檢視核銷</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="web-admin-btn web-admin-btn-secondary wa-report-reminder-btn"
+                          onClick={() => setReminderModalItem(item)}
+                          title={`向 ${item.name} 發送 LINE 繳費提醒通知`}
+                        >
+                          <Bell size={13} />
+                          <span>發送提醒</span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="wa-inline-table-wrap">
+            {/* 工具列 (Notion 極簡無框工具列) */}
+            <WebAdminToolbar
+              search={{
+                value: searchKeyword,
+                onChange: setSearchKeyword,
+                placeholder: '搜尋姓名、單號、末五碼...',
+              }}
+              filters={[
+                {
+                  key: 'event',
+                  label: '活動項目',
+                  selected: selectedEventId,
+                  onChange: handleScopeChange,
+                  options: [
+                    { value: 'ALL', label: '全部活動款項', icon: <Calendar size={13} /> },
+                    ...activeEvents.map((ev) => ({
+                      value: ev.id,
+                      label: `${ev.name}${ev.startDate ? ` (${ev.startDate})` : ''}`,
+                      subGroup: '進行中 / 報名中活動',
+                      icon: <Calendar size={13} />,
+                    })),
+                    ...upcomingEvents.map((ev) => ({
+                      value: ev.id,
+                      label: `${ev.name}${ev.startDate ? ` (${ev.startDate})` : ''}`,
+                      subGroup: '籌備中 / 未來活動',
+                      icon: <Calendar size={13} />,
+                    })),
+                    ...pastEvents.map((ev) => ({
+                      value: ev.id,
+                      label: `${ev.name}${ev.startDate ? ` (${ev.startDate})` : ''}`,
+                      subGroup: '已結束歷史活動',
+                      icon: <Calendar size={13} />,
+                    })),
+                  ],
+                },
+                {
+                  key: 'status',
+                  label: '核銷狀態',
+                  selected: statusFilter,
+                  onChange: (val) => setStatusFilter(val as typeof statusFilter),
+                  options: [
+                    { value: 'ALL', label: `全部狀態 (${activityFilteredItems.length})`, icon: <CheckCircle2 size={13} /> },
+                    { value: 'PENDING', label: `待確認 / 待繳費 (${stats.pendingCount})`, icon: <Clock size={13} /> },
+                    { value: 'CONFIRMED', label: `已核銷 (${stats.confirmedCount})`, icon: <CheckCircle2 size={13} /> },
+                    { value: 'DISCREPANCY', label: `繳費異常 (${stats.discrepancyCount})`, icon: <AlertCircle size={13} /> },
+                    { value: 'REFUND', label: `待退款 / 已退款 (${stats.refundCount})`, icon: <DollarSign size={13} /> },
+                  ],
+                },
+                {
+                  key: 'category',
+                  label: '款項類別',
+                  selected: categoryFilter,
+                  onChange: setCategoryFilter,
+                  options: [
+                    { value: 'ALL', label: '全體款項類別', icon: <Tag size={13} /> },
+                    { value: 'activity', label: '活動費用', icon: <Tag size={13} /> },
+                    { value: 'equipment', label: '裝備租借', icon: <Tag size={13} /> },
+                    { value: 'membership', label: '社籍社費', icon: <Tag size={13} /> },
+                  ],
+                },
+              ]}
+              sort={{
+                value: sortMethod,
+                defaultValue: 'TIME_DESC',
+                onChange: (val) => setSortMethod(val as typeof sortMethod),
+                options: [
+                  { value: 'TIME_DESC', label: '時間戳記：新到舊', icon: <Clock size={13} /> },
+                  { value: 'TIME_ASC', label: '時間戳記：舊到新', icon: <Clock size={13} /> },
+                  { value: 'AMOUNT_DESC', label: '金額：高到低', icon: <DollarSign size={13} /> },
+                  { value: 'AMOUNT_ASC', label: '金額：低到高', icon: <DollarSign size={13} /> },
+                  { value: 'STATUS', label: '核銷狀態排序', icon: <CheckCircle2 size={13} /> },
+                ],
+              }}
+              secondaryActions={[
+                {
+                  key: 'visibility',
+                  icon: <Eye size={15} />,
+                  title: '顯示與隱藏項目',
+                  active: hiddenColumns.length > 0 || hiddenRowIds.size > 0,
+                  onClick: () => setShowHiddenMenu((prev) => !prev),
+                  popoverOpen: showHiddenMenu,
+                  onPopoverClose: () => setShowHiddenMenu(false),
+                  popoverContent: (
+                    <div ref={hiddenMenuRef} className="wa-dropdown-panel" style={{ left: 0, right: 'auto' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 6, borderBottom: '1px solid var(--wa-border)' }}>
+                        <span style={{ fontWeight: 700, fontSize: '0.86rem', color: '#1e293b' }}>欄位與列可見度</span>
+                        <button
+                          type="button"
+                          onClick={unhideAllColumnsAndRows}
+                          style={{ background: 'none', border: 'none', color: 'var(--wa-primary)', fontSize: '0.78rem', cursor: 'pointer', fontWeight: 600 }}
+                        >
+                          全部顯示
+                        </button>
+                      </div>
+
+                      {hiddenRowIds.size > 0 && (
+                        <div style={{ padding: '6px 8px', background: '#f8fafc', borderRadius: 6, fontSize: '0.8rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <span>已隱藏 {hiddenRowIds.size} 列</span>
+                          <button
+                            type="button"
+                            onClick={() => unhideAllColumnsAndRows()}
+                            style={{ background: 'none', border: 'none', color: 'var(--wa-primary)', cursor: 'pointer', fontSize: '0.78rem' }}
+                          >
+                            還原所有列
+                          </button>
+                        </div>
+                      )}
+
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 240, overflowY: 'auto', paddingRight: 4 }}>
+                        {FINANCE_COLUMNS.map((col) => {
+                          const isHidden = hiddenColumns.includes(col.key);
+                          return (
+                            <label key={col.key} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.82rem', cursor: 'pointer' }}>
+                              <input
+                                type="checkbox"
+                                className="wa-checkbox"
+                                checked={!isHidden}
+                                onChange={() => {
+                                  if (isHidden) unhideColumn(col.key);
+                                  else hideColumn(col.key);
+                                }}
+                              />
+                              <span>{col.label}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ),
+                },
+                {
+                  key: 'reset-widths',
+                  icon: <ArrowLeftRight size={15} />,
+                  title: '一鍵恢復預設欄寬與順序',
+                  onClick: resetColumnWidthsAndHeights,
+                },
+              ]}
+              refresh={{
+                onClick: loadData,
+                loading,
+                title: '重新整理財務款項清單',
+              }}
+              extraRightElement={
+                <>
+                  {selectedIds.size > 0 && (
+                    <button
+                      type="button"
+                      className="web-admin-btn"
+                      onClick={handleBatchVerify}
+                      disabled={loading}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', fontSize: '0.82rem' }}
+                    >
+                      <Check size={14} />
+                      <span>批次核銷 ({selectedIds.size} 筆)</span>
+                    </button>
+                  )}
+                  <span style={{ fontSize: '0.8rem', color: 'var(--wa-text-subtle)' }}>
+                    {filteredItems.length} 筆
+                  </span>
+                </>
+              }
+              rightActions={[
+                {
+                  key: 'batch-notify',
+                  label: '一鍵發送通知',
+                  icon: isBatchNotifying ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />,
+                  title: '發送 LINE 核銷通知給所有符合「已核銷且未通知」之申報人',
+                  onClick: handleBatchNotify,
+                  disabled: isBatchNotifying || loading,
+                },
+              ]}
+            />
+
+            {/* 財務紀錄資料表格 */}
+            <div className="web-admin-grid-container" style={{ borderRadius: '0 0 8px 8px', borderLeft: 'none', borderRight: 'none', borderBottom: 'none' }}>
         <table className="web-admin-table" style={{ tableLayout: 'fixed' }}>
           <thead>
             <tr>
@@ -1645,7 +2306,7 @@ export const WebAdminFinance: React.FC = () => {
                             </td>
                           );
 
-                        case 'notification_status':
+                        case 'notification_status': {
                           const isNotified = item.notification_status === '已通知';
                           return (
                             <td
@@ -1662,6 +2323,7 @@ export const WebAdminFinance: React.FC = () => {
                               </span>
                             </td>
                           );
+                        }
 
                         case 'created_at':
                           return (
@@ -1740,6 +2402,9 @@ export const WebAdminFinance: React.FC = () => {
             )}
           </tbody>
         </table>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* 手機風格社員詳細個人資料彈窗 (點擊姓名膠囊觸發，底部具前往個人資料編輯功能) */}
@@ -1776,56 +2441,58 @@ export const WebAdminFinance: React.FC = () => {
         userId={editDrawerUserId}
         officerUserId={session.userId}
         jwt={session.jwt}
-        onSaved={(_updated) => {
+        onSaved={() => {
           loadPayments();
           setSuccessMsg('社員資料已成功更新！');
           setTimeout(() => setSuccessMsg(null), 3000);
         }}
       />
 
-      {/* 右側滑出式編輯視窗 (Floating Slide-Over Drawer: 支援三欄同級並列與水平滾動) */}
-      {drawerOpen && editingItem && (
-        <div className="wa-drawer-backdrop" onClick={handleCloseDrawer}>
-          {/* 最左欄：若點擊匯款證明照片，於左側滑出同級大圖藝廊面板 */}
-          {previewReceiptUrl && (
-            <div className="wa-drawer-side-preview" onClick={(e) => e.stopPropagation()}>
-              <div className="wa-drawer-side-preview-header">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <ImageIcon size={16} color="var(--wa-primary)" />
-                  <span>匯款單據 / 證明照片預覽</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <a
-                    href={previewReceiptUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{ color: 'var(--wa-text-muted)', display: 'flex', alignItems: 'center' }}
-                    title="另開新視窗查看原圖"
-                  >
-                    <ExternalLink size={16} />
-                  </a>
-                  <button
-                    type="button"
-                    className="wa-drawer-close-btn"
-                    onClick={() => setPreviewReceiptUrl(null)}
-                    title="關閉預覽"
-                  >
-                    <X size={16} />
-                  </button>
-                </div>
-              </div>
-              <div className="wa-drawer-side-preview-body">
-                <img
-                  src={previewReceiptUrl}
-                  alt="匯款收據大圖預覽"
-                  className="wa-drawer-side-preview-img"
-                />
-              </div>
-            </div>
-          )}
-
-          {/* 裝備借用單編輯抽屜 (同級並列) */}
-          {sideLoanItem && (
+      {/* 右側雙欄懸浮圓角核銷抽屜 (FinanceVerifyDrawer) */}
+      <FinanceVerifyDrawer
+        isOpen={drawerOpen && Boolean(editingItem)}
+        item={editingItem}
+        officerUserId={session.userId}
+        previewImageUrl={previewReceiptUrl}
+        onSetPreviewImageUrl={setPreviewReceiptUrl}
+        editStatus={drawerStatus}
+        onChangeStatus={setDrawerStatus}
+        editNotificationStatus={drawerNotificationStatus}
+        onChangeNotificationStatus={setDrawerNotificationStatus}
+        editOfficerNotes={drawerNotes}
+        onChangeOfficerNotes={setDrawerNotes}
+        actualAmountInput={drawerActualAmount}
+        onChangeActualAmountInput={setDrawerActualAmount}
+        discrepancyReasons={drawerDiscrepancyReasons}
+        onChangeDiscrepancyReasons={setDrawerDiscrepancyReasons}
+        discrepancyNote={drawerDiscrepancyNote}
+        onChangeDiscrepancyNote={setDrawerDiscrepancyNote}
+        sendDiscrepancyNotice={drawerSendDiscrepancyNotice}
+        onChangeSendDiscrepancyNotice={setDrawerSendDiscrepancyNotice}
+        refundStatus={drawerRefundStatus}
+        onChangeRefundStatus={setDrawerRefundStatus}
+        refundAmountInput={drawerRefundAmount}
+        onChangeRefundAmountInput={setDrawerRefundAmount}
+        refundMethod={drawerRefundMethod}
+        onChangeRefundMethod={setDrawerRefundMethod}
+        refundReason={drawerRefundReason}
+        onChangeRefundReason={setDrawerRefundReason}
+        refundedAtInput={drawerRefundedAt}
+        onChangeRefundedAtInput={setDrawerRefundedAt}
+        refundProofUrl={drawerRefundProofUrl}
+        onChangeRefundProofUrl={setDrawerRefundProofUrl}
+        isSaving={isSavingDrawer}
+        onClose={handleCloseDrawer}
+        onSave={handleSaveDrawer}
+        onOpenLoanDetail={(it) => {
+          const loanId =
+            it.target_id ||
+            (it.sourceType === 'loan' ? it.id : '') ||
+            (it.type?.match(/(ORD_\w+|LN_\w+)/)?.[0] || it.id);
+          handleOpenLoanDrawer(loanId, it);
+        }}
+        sideLoanNode={
+          sideLoanItem ? (
             <div className="wa-drawer-side-loan" onClick={(e) => e.stopPropagation()}>
               <div className="wa-drawer-side-loan-header">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -1912,10 +2579,10 @@ export const WebAdminFinance: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      {(sideLoanItem.items || []).map((item: any, idx: number) => (
+                      {(sideLoanItem.items || []).map((loanEquip: any, idx: number) => (
                         <tr key={idx} style={{ borderBottom: '1px solid var(--wa-border)' }}>
-                          <td style={{ padding: '6px 0', fontWeight: 600 }}>{item.name || item.equipment_id}</td>
-                          <td style={{ textAlign: 'center', padding: '6px 0' }}>{item.quantity || 1}</td>
+                          <td style={{ padding: '6px 0', fontWeight: 600 }}>{loanEquip.name || loanEquip.equipment_id}</td>
+                          <td style={{ textAlign: 'center', padding: '6px 0' }}>{loanEquip.quantity || 1}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -1968,240 +2635,21 @@ export const WebAdminFinance: React.FC = () => {
                 </button>
               </div>
             </div>
-          )}
+          ) : null
+        }
+      />
 
-          {/* 中間欄：個人詳細資料同級面板 (inline 模式) */}
-          {sideProfileUserId && (
-            <MemberProfileModal
-              isOpen={Boolean(sideProfileUserId)}
-              mode="inline"
-              onClose={() => setSideProfileUserId(null)}
-              userId={sideProfileUserId}
-              officerUserId={session.userId}
-              initialMember={
-                editingItem && editingItem.line_user_id === sideProfileUserId
-                  ? {
-                    line_user_id: editingItem.line_user_id,
-                    name: editingItem.name,
-                    notes: editingItem.notes,
-                  }
-                  : undefined
-              }
-              onNavigateToDetail={(uid) => {
-                handleCloseDrawer();
-                navigate(`/admin-web/members?userId=${encodeURIComponent(uid)}`);
-              }}
-              onOpenEditDrawer={(uid) => {
-                setSideProfileUserId(null);
-                setEditDrawerUserId(uid);
-                setEditDrawerOpen(true);
-              }}
-            />
-          )}
-
-          {/* 最右欄：財務對帳編輯面板 */}
-          <div className="wa-drawer-panel" onClick={(e) => e.stopPropagation()}>
-            <div className="wa-drawer-header">
-              <div>
-                <h2 className="wa-drawer-title">款項詳情與核銷編輯</h2>
-                <div style={{ fontSize: '0.82rem', color: 'var(--wa-text-muted)', fontFamily: 'monospace', marginTop: 2 }}>
-                  單號: {editingItem.id}
-                </div>
-              </div>
-              <button
-                type="button"
-                className="wa-drawer-close-btn"
-                onClick={handleCloseDrawer}
-                disabled={isSavingDrawer}
-                title="關閉"
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <div className="wa-drawer-body" style={{ textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 16 }}>
-              {/* 基本資訊區塊 */}
-              <div className="wa-form-section">
-                <div className="wa-form-section-title">申請人與款項資訊</div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, fontSize: '0.88rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ color: 'var(--wa-text-muted)' }}>申請人：</span>
-                    <button
-                      type="button"
-                      className="wa-name-capsule-btn"
-                      onClick={() => {
-                        if (sideProfileUserId === editingItem.line_user_id) {
-                          setSideProfileUserId(null);
-                        } else {
-                          setSideProfileUserId(editingItem.line_user_id || null);
-                        }
-                      }}
-                      title="點擊於左側展開個人資料"
-                    >
-                      <User size={13} />
-                      <span>{editingItem.name || '未知申請人'}</span>
-                    </button>
-                  </div>
-                  <div>
-                    <span style={{ color: 'var(--wa-text-muted)' }}>申報金額：</span>
-                    <span style={{ fontWeight: 700, fontFamily: 'monospace', color: 'var(--wa-text)' }}>
-                      ${editingItem.amount}
-                    </span>
-                  </div>
-                  <div style={{ gridColumn: 'span 2' }}>
-                    <span style={{ color: 'var(--wa-text-muted)' }}>款項說明：</span>
-                    <span style={{ marginLeft: 6 }}>
-                      {renderPaymentType(editingItem, (loanId) => handleOpenLoanDrawer(loanId, editingItem))}
-                    </span>
-                  </div>
-                  <div>
-                    <span style={{ color: 'var(--wa-text-muted)' }}>帳號末五碼：</span>
-                    <span style={{ fontFamily: 'monospace', fontWeight: 600 }}>
-                      {editingItem.bank_last5 || '未填寫'}
-                    </span>
-                  </div>
-                  <div>
-                    <span style={{ color: 'var(--wa-text-muted)' }}>時間戳記：</span>
-                    <span>
-                      {editingItem.created_at ? new Date(editingItem.created_at).toLocaleString('zh-TW', { hour12: false }) : '-'}
-                    </span>
-                  </div>
-                  {editingItem.notes && (
-                    <div style={{ gridColumn: 'span 2' }}>
-                      <span style={{ color: 'var(--wa-text-muted)' }}>申請人申報備註：</span>
-                      <div style={{ backgroundColor: 'var(--wa-surface-alt)', padding: '6px 10px', borderRadius: 6, marginTop: 4, fontSize: '0.84rem' }}>
-                        {editingItem.notes}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* 匯款收據/證明照片 */}
-              {editingItem.proof_image_url && (
-                <div className="wa-form-section">
-                  <div className="wa-form-section-title">匯款單據 / 證明照</div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-                    <img
-                      src={editingItem.proof_image_url}
-                      alt="匯款證明"
-                      style={{ width: 100, height: 75, objectFit: 'cover', borderRadius: 8, border: '1px solid var(--wa-border)', cursor: 'pointer' }}
-                      onClick={() => setPreviewReceiptUrl(editingItem.proof_image_url || null)}
-                    />
-                    <button
-                      type="button"
-                      className="web-admin-btn web-admin-btn-secondary"
-                      style={{ fontSize: '0.8rem', padding: '5px 10px', display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                      onClick={() => setPreviewReceiptUrl(editingItem.proof_image_url || null)}
-                    >
-                      <ImageIcon size={13} />
-                      <span>放大預覽單據</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="web-admin-btn web-admin-btn-secondary"
-                      style={{ fontSize: '0.8rem', padding: '5px 10px', display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                      onClick={() => openExternalUrl(editingItem.proof_image_url!)}
-                    >
-                      <ExternalLink size={13} />
-                      <span>在新分頁開啟</span>
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* 核銷與備註編輯 */}
-              <div className="wa-form-section">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                  <div className="wa-form-section-title" style={{ margin: 0 }}>幹部審核與狀態設定</div>
-                  <button
-                    type="button"
-                    className="web-admin-btn web-admin-btn-secondary"
-                    style={{ fontSize: '0.78rem', padding: '4px 8px', display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                    onClick={() => setReminderModalItem(editingItem)}
-                    title="發送個別 LINE 繳費/催繳通知"
-                  >
-                    <Bell size={12} />
-                    <span>催繳通知</span>
-                  </button>
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: 'var(--wa-text-muted)', marginBottom: 4 }}>
-                      核銷狀態
-                    </label>
-                    <select
-                      className="web-admin-select"
-                      style={{ width: '100%' }}
-                      value={drawerStatus}
-                      onChange={(e) => setDrawerStatus(e.target.value as any)}
-                    >
-                      <option value="待繳費 Unpaid">待繳費 Unpaid</option>
-                      <option value="待確認 Checking">待確認 Checking</option>
-                      <option value="已核銷 Confirmed">已核銷 Confirmed</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: 'var(--wa-text-muted)', marginBottom: 4 }}>
-                      LINE 通知狀態
-                    </label>
-                    <select
-                      className="web-admin-select"
-                      style={{ width: '100%' }}
-                      value={drawerNotificationStatus}
-                      onChange={(e) => setDrawerNotificationStatus(e.target.value as any)}
-                    >
-                      <option value="未通知">未通知</option>
-                      <option value="已通知">已通知</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: 'var(--wa-text-muted)', marginBottom: 4 }}>
-                      幹部核銷內部備註
-                    </label>
-                    <textarea
-                      className="web-admin-textarea"
-                      rows={3}
-                      style={{ width: '100%' }}
-                      value={drawerNotes}
-                      onChange={(e) => setDrawerNotes(e.target.value)}
-                      placeholder="輸入幹部核銷內部備註..."
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="wa-drawer-footer">
-              <button
-                type="button"
-                className="web-admin-btn web-admin-btn-secondary"
-                onClick={handleCloseDrawer}
-                disabled={isSavingDrawer}
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                className="web-admin-btn"
-                onClick={handleSaveDrawer}
-                disabled={isSavingDrawer}
-              >
-                {isSavingDrawer ? (
-                  <>
-                    <Loader2 size={14} className="animate-spin" />
-                    <span>儲存中...</span>
-                  </>
-                ) : (
-                  <span>儲存變更</span>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* 匯出報表預覽彈窗 */}
+      <FinanceExportPreviewModal
+        key={`${exportPreviewOpen}-${exportDefaultMode}`}
+        isOpen={exportPreviewOpen}
+        onClose={() => setExportPreviewOpen(false)}
+        items={reportMode === 'detail' ? activityFilteredItems : dateFilteredItems}
+        scopeTitle={reportMode === 'detail' ? scopeDisplayTitle : '全社綜合走勢'}
+        periodLabel={periodDisplayLabel}
+        defaultMode={exportDefaultMode}
+        onPrint={() => window.print()}
+      />
 
       {/* 匯款收據證明圖片放大檢視彈窗 (僅在未開啟詳細抽屜時呈現) */}
       {!drawerOpen && previewReceiptUrl && (
@@ -2229,17 +2677,6 @@ export const WebAdminFinance: React.FC = () => {
           </div>
         </div>
       )}
-      {/* 財務分析報表抽屜 */}
-      <FinanceReportDrawer
-        isOpen={reportDrawerOpen}
-        onClose={() => setReportDrawerOpen(false)}
-        items={items}
-        events={events}
-        selectedEventId={selectedEventId === 'ALL' ? '' : selectedEventId}
-        onSelectEvent={(eventId) => setSelectedEventId(eventId)}
-        onTriggerReminder={(item) => setReminderModalItem(item)}
-      />
-
       {/* 新增繳費項目抽屜 */}
       <AddPaymentDrawer
         isOpen={addPaymentDrawerOpen}

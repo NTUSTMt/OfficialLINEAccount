@@ -1,0 +1,92 @@
+{
+  "projectId": "11164622118806389721",
+  "title": "NTUST Hiking Club - Officer Financial Reports",
+  "designSystem": {
+    "name": "assets/6e80af71606b472f85ed7045817fb656",
+    "displayName": "NTUST Hiking Club Admin Workstation",
+    "designMdPath": ".stitch/DESIGN.md",
+    "previousDesignSystem": "assets/afab342f6f684305bea9b205ea9cc7c9"
+  },
+  "screens": [
+    {
+      "id": "60661a23b02b4736a4cda2f42a28ff58",
+      "name": "projects/11164622118806389721/screens/60661a23b02b4736a4cda2f42a28ff58",
+      "title": "財務報表與走勢分析 - 活動 / 專題明細 (批次催繳)",
+      "deviceType": "DESKTOP",
+      "width": 2560,
+      "height": 2114,
+      "htmlPath": ".stitch/designs/finance-report-event-mode.html",
+      "screenshotPath": ".stitch/designs/finance-report-event-mode.png"
+    },
+    {
+      "id": "a7aec1c5793d4fcf84aeafadfb75c305",
+      "name": "projects/11164622118806389721/screens/a7aec1c5793d4fcf84aeafadfb75c305",
+      "title": "財務報表與走勢分析 - 匯出報表預覽彈窗",
+      "deviceType": "DESKTOP",
+      "width": 2560,
+      "height": 2060,
+      "htmlPath": ".stitch/designs/finance-report-export-preview-modal.html",
+      "screenshotPath": ".stitch/designs/finance-report-export-preview-modal.png"
+    },
+    {
+      "id": "4465d98f81894f4d9a9b007a40ee9ecf",
+      "name": "projects/11164622118806389721/screens/4465d98f81894f4d9a9b007a40ee9ecf",
+      "title": "財務報表與走勢分析 - 全社綜合走勢",
+      "deviceType": "DESKTOP",
+      "width": 2560,
+      "height": 2048,
+      "htmlPath": ".stitch/designs/finance-report-overall-mode.html",
+      "screenshotPath": ".stitch/designs/finance-report-overall-mode.png"
+    },
+    {
+      "id": "47266b5d0b7f486384c5a3b0d55ffbb8",
+      "name": "projects/11164622118806389721/screens/47266b5d0b7f486384c5a3b0d55ffbb8",
+      "title": "財務報表與走勢分析 - 收支明細總表 (高密度試算表檢視)",
+      "deviceType": "DESKTOP",
+      "width": 2560,
+      "height": 2048,
+      "htmlPath": ".stitch/designs/finance-report-ledger-table.html",
+      "screenshotPath": ".stitch/designs/finance-report-ledger-table.png"
+    },
+    {
+      "id": "62268defe0f64989a5ff4f5009f49fe6",
+      "name": "projects/11164622118806389721/screens/62268defe0f64989a5ff4f5009f49fe6",
+      "title": "財務報表與走勢分析 - 收支明細總表 (雙欄浮動圓角對帳檢視)",
+      "deviceType": "DESKTOP",
+      "width": 2560,
+      "height": 2048,
+      "htmlPath": ".stitch/designs/finance-report-ledger-drawer.html",
+      "screenshotPath": ".stitch/designs/finance-report-ledger-drawer.png"
+    },
+    {
+      "id": "3d2433ad8f554f65b3b78c2e7fcb0964",
+      "name": "projects/11164622118806389721/screens/3d2433ad8f554f65b3b78c2e7fcb0964",
+      "title": "財務報表與走勢分析 - 活動明細 (完整明細表格)",
+      "deviceType": "DESKTOP",
+      "width": 2560,
+      "height": 2048,
+      "htmlPath": ".stitch/designs/finance-report-inline-table.html",
+      "screenshotPath": ".stitch/designs/finance-report-inline-table.png"
+    },
+    {
+      "id": "9be47c15b31b4ca5adc73f2aa4bdadfd",
+      "name": "projects/11164622118806389721/screens/9be47c15b31b4ca5adc73f2aa4bdadfd",
+      "title": "財務報表與走勢分析 - 裝備租借 (雙欄浮動圓角對帳檢視 - 繳費異常與自訂原因)",
+      "deviceType": "DESKTOP",
+      "width": 2560,
+      "height": 2048,
+      "htmlPath": ".stitch/designs/finance-report-equipment-drawer.html",
+      "screenshotPath": ".stitch/designs/finance-report-equipment-drawer.png"
+    },
+    {
+      "id": "bb034dcbd44249d5bfca11024f8aab14",
+      "name": "projects/11164622118806389721/screens/bb034dcbd44249d5bfca11024f8aab14",
+      "title": "財務報表與走勢分析 - 裝備租借 (雙欄浮動圓角對帳檢視 - 退款處理)",
+      "deviceType": "DESKTOP",
+      "width": 2560,
+      "height": 2048,
+      "htmlPath": ".stitch/designs/finance-report-refund-drawer.html",
+      "screenshotPath": ".stitch/designs/finance-report-refund-drawer.png"
+    }
+  ]
+}
