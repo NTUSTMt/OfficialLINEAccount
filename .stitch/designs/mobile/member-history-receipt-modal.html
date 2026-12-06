@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+
+<html class="light" lang="zh-Hant"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>匯款憑證預覽 - 國立臺灣科技大學登山社</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-container": "#fffbff",
+            "primary-container": "#00855d",
+            "surface-tint": "#006c4a",
+            "on-background": "#171d19",
+            "inverse-on-surface": "#ecf2ec",
+            "inverse-primary": "#68dba9",
+            "error-container": "#ffdad6",
+            "on-surface-variant": "#64748b",
+            "on-secondary-fixed": "#00174b",
+            "surface-dim": "#d5dcd6",
+            "on-tertiary": "#ffffff",
+            "surface-container-highest": "#dee4de",
+            "outline": "#6d7a72",
+            "border": "#e2e8f0",
+            "on-surface": "#171d19",
+            "primary": "#006948",
+            "surface-bright": "#f5fbf5",
+            "tertiary": "#9b3e3b",
+            "surface-container-high": "#e4eae4",
+            "on-tertiary-fixed-variant": "#7f2928",
+            "on-primary-container": "#f5fff7",
+            "secondary-fixed-dim": "#b4c5ff",
+            "danger": "#dc2626",
+            "surface-container-low": "#eff5ef",
+            "surface-container-lowest": "#ffffff",
+            "surface-variant": "#dee4de",
+            "inverse-surface": "#2c322e",
+            "tertiary-container": "#ba5551",
+            "on-tertiary-fixed": "#410004",
+            "background": "#f8fafc",
+            "primary-fixed": "#85f8c4",
+            "primary-fixed-dim": "#68dba9",
+            "on-primary": "#ffffff",
+            "on-error-container": "#93000a",
+            "tertiary-fixed-dim": "#ffb3ae",
+            "surface-container": "#e9efe9",
+            "on-secondary": "#ffffff",
+            "warning": "#d97706",
+            "outline-variant": "#bccac0",
+            "error": "#ba1a1a",
+            "surface-alt": "#f1f5f9",
+            "tertiary-fixed": "#ffdad7",
+            "border-light": "#cbd5e1",
+            "on-secondary-fixed-variant": "#003ea8",
+            "secondary-fixed": "#dbe1ff",
+            "secondary": "#0051d5",
+            "secondary-container": "#316bf3",
+            "on-primary-fixed": "#002114",
+            "on-error": "#ffffff",
+            "surface": "#ffffff",
+            "on-secondary-container": "#fefcff",
+            "on-primary-fixed-variant": "#005137"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-sm": "8px",
+            "space-xl": "24px",
+            "gutter": "12px",
+            "space-md": "12px",
+            "space-lg": "16px",
+            "margin": "16px",
+            "space-xs": "4px"
+          },
+          "fontFamily": {
+            "table-cell": [
+              "Inter"
+            ],
+            "headline-lg": [
+              "Inter"
+            ],
+            "table-header": [
+              "Inter"
+            ],
+            "badge": [
+              "Inter"
+            ],
+            "headline-md": [
+              "Inter"
+            ]
+          },
+          "fontSize": {
+            "table-cell": [
+              "13.4px",
+              {
+                "lineHeight": "19px",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-lg": [
+              "22px",
+              {
+                "lineHeight": "28px",
+                "fontWeight": "700"
+              }
+            ],
+            "table-header": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "600"
+              }
+            ],
+            "badge": [
+              "12px",
+              {
+                "lineHeight": "15px",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-md": [
+              "18px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "700"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+<div class="relative mx-auto min-h-screen max-w-[390px] bg-background overflow-hidden shadow-sm border-x border-border">
+<!-- Background Context: My History Screen -->
+<div aria-hidden="true" class="min-h-screen flex flex-col select-none pointer-events-none">
+<!-- TopAppBar -->
+<header class="sticky top-0 w-full z-10 bg-surface flex justify-between items-center px-4 py-3">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">landscape</span>
+<span class="font-headline-md text-headline-md text-on-surface">臺科大登山社</span>
+</div>
+<span class="font-badge text-badge text-on-surface-variant px-2 py-1 rounded-lg bg-surface-alt">EN</span>
+</header>
+<!-- Page Title -->
+<div class="px-4 pt-3 pb-2">
+<h1 class="font-headline-lg text-headline-lg text-on-surface">歷史紀錄</h1>
+<p class="font-badge text-badge text-on-surface-variant">My History</p>
+</div>
+<!-- Summary Stats -->
+<div class="px-4 py-2 grid grid-cols-3 gap-2">
+<div class="bg-surface border border-border rounded-xl p-3 flex flex-col gap-1">
+<span class="font-badge text-badge text-on-surface-variant">參與活動</span>
+<span class="font-headline-md text-headline-md text-on-surface tabular-nums">8</span>
+</div>
+<div class="bg-surface border border-border rounded-xl p-3 flex flex-col gap-1">
+<span class="font-badge text-badge text-on-surface-variant">裝備借用</span>
+<span class="font-headline-md text-headline-md text-on-surface tabular-nums">5</span>
+</div>
+<div class="bg-surface border border-border rounded-xl p-3 flex flex-col gap-1">
+<span class="font-badge text-badge text-on-surface-variant">已核銷繳費</span>
+<span class="font-headline-md text-headline-md text-primary tabular-nums">12</span>
+</div>
+</div>
+<!-- Segmented Tab -->
+<div class="px-4 py-3">
+<div class="bg-surface-alt p-1 rounded-xl grid grid-cols-3 gap-1 border border-border">
+<div class="py-2 text-center font-table-header text-table-header text-on-surface-variant rounded-lg">活動紀錄</div>
+<div class="py-2 text-center font-table-header text-table-header text-on-surface-variant rounded-lg">裝備借用</div>
+<div class="py-2 text-center font-table-header text-table-header text-primary bg-surface rounded-lg shadow-sm">繳費明細</div>
+</div>
+</div>
+<!-- Payment Cards -->
+<div class="px-4 space-y-3 flex-1">
+<div class="bg-surface border border-border rounded-xl p-4 flex flex-col gap-3">
+<div class="flex justify-between items-start gap-2">
+<div>
+<h2 class="font-table-header text-table-header text-on-surface">奇萊南華兩天一夜</h2>
+<p class="font-badge text-badge text-on-surface-variant mt-0.5 tabular-nums">2026/11/15 21:30</p>
+</div>
+<span class="font-headline-md text-headline-md text-on-surface tabular-nums">NT$ 1,800</span>
+</div>
+<div class="flex items-center justify-between pt-2 border-t border-border">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-primary-fixed/40 text-primary font-badge text-badge">
+<span class="material-symbols-outlined text-sm">check_circle</span>
+              已確認
+            </span>
+<span class="font-badge text-badge text-primary">查看憑證</span>
+</div>
+</div>
+<div class="bg-surface border border-border rounded-xl p-4 flex flex-col gap-3">
+<div class="flex justify-between items-start gap-2">
+<div>
+<h2 class="font-table-header text-table-header text-on-surface">雪山主東峰裝備租借</h2>
+<p class="font-badge text-badge text-on-surface-variant mt-0.5 tabular-nums">2026/10/22 14:15</p>
+</div>
+<span class="font-headline-md text-headline-md text-on-surface tabular-nums">NT$ 650</span>
+</div>
+<div class="flex items-center justify-between pt-2 border-t border-border">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-primary-fixed/40 text-primary font-badge text-badge">
+<span class="material-symbols-outlined text-sm">check_circle</span>
+              已確認
+            </span>
+<span class="font-badge text-badge text-primary">查看憑證</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Dimmed Backdrop & Floating Lightbox Modal -->
+<div class="fixed inset-0 z-50 mx-auto max-w-[390px] flex items-center justify-center p-4 bg-on-surface/45 backdrop-blur-sm pb-[env(safe-area-inset-bottom,16px)]">
+<div aria-labelledby="modal-title" aria-modal="true" class="w-full bg-surface border border-border shadow-xl overflow-hidden flex flex-col" role="dialog" style="border-radius: 18px;">
+<!-- Modal Header -->
+<div class="px-4 pt-4 pb-3 flex items-start justify-between gap-3 border-b border-border">
+<div class="min-w-0">
+<h2 class="font-headline-md text-headline-md text-on-surface" id="modal-title">匯款憑證預覽</h2>
+<p class="font-table-cell text-table-cell text-on-surface-variant mt-0.5 truncate">奇萊南華兩天一夜・活動費</p>
+</div>
+<button aria-label="關閉預覽" class="min-h-[44px] min-w-[44px] -mr-2 -mt-1 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-alt active:scale-95 transition-all" onclick="handleClose()" type="button">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<!-- Modal Body -->
+<div class="p-4 space-y-3 overflow-y-auto max-h-[618px]">
+<!-- Receipt Preview Canvas -->
+<div class="relative bg-background rounded-xl border border-border p-4">
+<!-- Realistic Mobile Bank Transfer Receipt Card -->
+<div class="bg-surface rounded-xl border border-border overflow-hidden shadow-sm transition-transform duration-200 origin-center" id="receipt-card">
+<!-- E.SUN Bank Style Header -->
+<div class="bg-primary px-4 py-2.5 flex items-center justify-between text-on-primary">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-base">account_balance</span>
+<span class="font-table-header text-table-header">玉山行動銀行</span>
+</div>
+<span class="font-badge text-badge opacity-90">電子交易明細</span>
+</div>
+<!-- Receipt Status & Amount -->
+<div class="px-4 py-4 text-center border-b border-border">
+<div class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary-fixed/40 text-primary mb-2">
+<span class="material-symbols-outlined">check_circle</span>
+</div>
+<p class="font-table-header text-table-header text-primary">轉帳成功</p>
+<p class="font-headline-lg text-headline-lg text-on-surface mt-1 tabular-nums">NT$ 1,800</p>
+</div>
+<!-- Receipt Details -->
+<div class="px-4 py-3 space-y-2 bg-surface">
+<div class="flex justify-between items-center">
+<span class="font-badge text-badge text-on-surface-variant">交易時間</span>
+<span class="font-table-cell text-table-cell text-on-surface tabular-nums">2026/11/15 21:28</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="font-badge text-badge text-on-surface-variant">轉出帳號</span>
+<span class="font-table-cell text-table-cell text-on-surface tabular-nums">****-48291</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="font-badge text-badge text-on-surface-variant">轉入戶名</span>
+<span class="font-table-cell text-table-cell text-on-surface">台科登山社公帳</span>
+</div>
+</div>
+</div>
+<!-- Zoom Hint Pill -->
+<button class="mt-3 ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface border border-border text-on-surface-variant hover:bg-surface-alt active:scale-95 transition-all" onclick="toggleZoom()" type="button">
+<span class="material-symbols-outlined text-base">zoom_in</span>
+<span class="font-badge text-badge" id="zoom-label">雙指縮放或點擊放大</span>
+</button>
+</div>
+<!-- Metadata Summary Strip -->
+<div class="bg-background rounded-xl border border-border p-3 grid grid-cols-2 gap-3">
+<div>
+<p class="font-badge text-badge text-on-surface-variant">申報金額</p>
+<p class="font-table-header text-table-header text-on-surface mt-0.5 tabular-nums">NT$ 1,800</p>
+</div>
+<div>
+<p class="font-badge text-badge text-on-surface-variant">帳號後五碼</p>
+<p class="font-table-header text-table-header text-on-surface mt-0.5 tabular-nums">48291</p>
+</div>
+<div>
+<p class="font-badge text-badge text-on-surface-variant">核銷狀態</p>
+<div class="mt-0.5 inline-flex items-center gap-1 text-primary font-table-header text-table-header">
+<span class="material-symbols-outlined text-base">check_circle</span>
+<span>已確認</span>
+</div>
+</div>
+<div>
+<p class="font-badge text-badge text-on-surface-variant">上傳時間</p>
+<p class="font-table-header text-table-header text-on-surface mt-0.5 tabular-nums">2026/11/15 21:30</p>
+</div>
+</div>
+</div>
+<!-- Modal Footer Actions -->
+<div class="px-4 py-3 border-t border-border bg-surface flex items-center gap-3">
+<button class="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl border border-border-light bg-surface text-on-surface font-table-header text-table-header flex items-center justify-center gap-1.5 hover:bg-surface-alt active:scale-95 transition-all" onclick="handleDownload()" type="button">
+<span class="material-symbols-outlined text-lg">download</span>
+<span>下載原圖</span>
+</button>
+<button class="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-primary text-on-primary font-table-header text-table-header flex items-center justify-center hover:bg-primary-container active:scale-95 transition-all" onclick="handleClose()" type="button">
+<span>關閉預覽</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<script>
+    let isZoomed = false;
+    function toggleZoom() {
+      const card = document.getElementById('receipt-card');
+      const label = document.getElementById('zoom-label');
+      isZoomed = !isZoomed;
+      if (isZoomed) {
+        card.classList.add('scale-105');
+        label.textContent = '點擊恢復原尺寸';
+      } else {
+        card.classList.remove('scale-105');
+        label.textContent = '雙指縮放或點擊放大';
+      }
+    }
+
+    function handleDownload() {
+      const btn = event.currentTarget;
+      const span = btn.querySelector('span:last-child');
+      const original = span.textContent;
+      span.textContent = '已儲存至相簿';
+      setTimeout(() => {
+        span.textContent = original;
+      }, 1500);
+    }
+
+    function handleClose() {
+      // Visual feedback for LIFF preview
+      const modal = document.querySelector('[role="dialog"]');
+      modal.classList.add('scale-95', 'opacity-0', 'transition-all', 'duration-150');
+      setTimeout(() => {
+        modal.classList.remove('scale-95', 'opacity-0');
+      }, 300);
+    }
+  </script>
+</body></html>

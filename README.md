@@ -1,6 +1,6 @@
 # 國立臺灣科技大學登山社 - 社團官方數位系統 (NTUST Hiking Club Official System)
 
-[![Version](https://img.shields.io/badge/version-v0.1.352-emerald.svg)](package.json)
+[![Version](https://img.shields.io/badge/version-v0.1.353-emerald.svg)](package.json)
 [![React](https://img.shields.io/badge/React-19.2.7-blue.svg)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0.2-blue.svg)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-8.1.1-646CFF.svg)](https://vitejs.dev/)
@@ -13,7 +13,13 @@
 
 ---
 
-## 最新修正 (2026-12-06, v0.1.352)
+## 最新修正 (2026-12-06, v0.1.353)
+
+- **社員手機版「歷史紀錄 (History)」與「心得與登頂 (Achievements / ReflectionWallModal)」重設計合併 (`History.tsx`, `Achievements.tsx`, `ReflectionWallModal.tsx`, `mobileRedesign.css`, `20261206_add_event_reflection_stats_rpc.sql`)**：
+  - **歷史紀錄 (`History.tsx`)**：整合 `fetchPaymentHistoryFromSupabase` 與 `fetchDashboardFromSupabase`（純 Supabase 直通），於總覽卡顯示狀態指示與累計金額，提供「繳費明細（預設） / 活動報名 / 裝備租借」三分段切換、異常原因提醒與重新申報入口，以及支援縮放的匯款憑證預覽燈箱。
+  - **心得與登頂 (`Achievements.tsx`, `ReflectionWallModal.tsx`)**：活動卡片改為精簡 16:9 封面與三行心得摘要（點擊直入心得牆），Bottom Sheet 評分改為上下排列且難易度採用山峰圖示，相片縮圖與單一 `+` 虛線框同列對齊；心得牆頂部顯示「公開｜未公開心得」統計（搭配 `get_event_reflection_stats_rpc`），空狀態按鈕改為「撰寫第一篇心得」。
+
+## 過往重大修正 (2026-12-06, v0.1.352)
 
 - **補齊全社金流狀態機與退作廢連動機制，並已透過 Supabase MCP 套用線上資料庫 (`20261206_add_payment_discrepancy_and_refund_fields.sql`, `20261206_complete_finance_state_machine.sql`)**：
   - **新增 `event_signups.refund_needed` 與雙向取消連動**：升級 `cancel_event_signup_rpc`、`update_signup_status_rpc`、`cancel_equipment_loan_rpc` 與 `update_admin_loan_status_rpc`，將「`待確認 Checking`」納入待退款判定；單筆取消或降為備取時自動標記關聯 `payments` 為 `退款處理 Refund / 待退款 Refund Pending` 或作廢未繳單為 `已作廢 Voided`；合併繳費部分取消則於 `officer_notes` 寫入部分取消提醒。

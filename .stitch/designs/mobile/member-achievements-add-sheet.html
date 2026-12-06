@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+
+<html class="light" lang="zh-Hant"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
+<title>新增登頂紀錄 - 國立臺灣科技大學登山社</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+TC:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-lowest": "#ffffff",
+            "on-surface": "#0f172a",
+            "on-primary": "#ffffff",
+            "tertiary-fixed": "#ffdad7",
+            "surface-dim": "#d5dcd6",
+            "on-tertiary": "#ffffff",
+            "inverse-on-surface": "#ecf2ec",
+            "surface-container-low": "#eff5ef",
+            "border": "#e2e8f0",
+            "primary-container": "#00855d",
+            "warning": "#d97706",
+            "surface": "#ffffff",
+            "surface-alt": "#f1f5f9",
+            "outline": "#6d7a72",
+            "error": "#ba1a1a",
+            "tertiary": "#9b3e3b",
+            "secondary-container": "#316bf3",
+            "error-container": "#ffdad6",
+            "on-tertiary-fixed": "#410004",
+            "on-surface-variant": "#64748b",
+            "surface-container-highest": "#dee4de",
+            "outline-variant": "#bccac0",
+            "secondary-fixed-dim": "#b4c5ff",
+            "surface-variant": "#dee4de",
+            "surface-bright": "#f5fbf5",
+            "surface-tint": "#006c4a",
+            "secondary-fixed": "#dbe1ff",
+            "on-primary-container": "#f5fff7",
+            "on-tertiary-container": "#fffbff",
+            "on-primary-fixed": "#002114",
+            "on-error": "#ffffff",
+            "primary-fixed": "#85f8c4",
+            "on-secondary": "#ffffff",
+            "tertiary-container": "#ba5551",
+            "primary": "#006948",
+            "on-tertiary-fixed-variant": "#7f2928",
+            "danger": "#dc2626",
+            "surface-container": "#e9efe9",
+            "background": "#f8fafc",
+            "tertiary-fixed-dim": "#ffb3ae",
+            "on-secondary-fixed": "#00174b",
+            "on-primary-fixed-variant": "#005137",
+            "inverse-primary": "#68dba9",
+            "on-error-container": "#93000a",
+            "border-light": "#cbd5e1",
+            "surface-container-high": "#e4eae4",
+            "secondary": "#0051d5",
+            "primary-fixed-dim": "#68dba9",
+            "on-secondary-container": "#fefcff",
+            "on-background": "#171d19",
+            "inverse-surface": "#2c322e",
+            "on-secondary-fixed-variant": "#003ea8"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-lg": "16px",
+            "space-sm": "8px",
+            "space-xl": "24px",
+            "space-md": "12px",
+            "margin": "16px",
+            "gutter": "12px",
+            "space-xs": "4px"
+          },
+          "fontFamily": {
+            "headline-md": [
+              "Inter",
+              "Noto Sans TC",
+              "sans-serif"
+            ],
+            "table-cell": [
+              "Inter",
+              "Noto Sans TC",
+              "sans-serif"
+            ],
+            "table-header": [
+              "Inter",
+              "Noto Sans TC",
+              "sans-serif"
+            ],
+            "headline-lg": [
+              "Inter",
+              "Noto Sans TC",
+              "sans-serif"
+            ],
+            "badge": [
+              "Inter",
+              "Noto Sans TC",
+              "sans-serif"
+            ]
+          },
+          "fontSize": {
+            "headline-md": [
+              "18px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "700"
+              }
+            ],
+            "table-cell": [
+              "13.4px",
+              {
+                "lineHeight": "19px",
+                "fontWeight": "400"
+              }
+            ],
+            "table-header": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-lg": [
+              "22px",
+              {
+                "lineHeight": "28px",
+                "fontWeight": "700"
+              }
+            ],
+            "badge": [
+              "12px",
+              {
+                "lineHeight": "15px",
+                "fontWeight": "600"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      user-select: none;
+    }
+    .pb-safe {
+      padding-bottom: max(16px, env(safe-area-inset-bottom));
+    }
+    /* Custom scrollbar for clean mobile look */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-surface antialiased flex justify-center min-h-screen">
+<!-- Mobile 390px Viewport Container -->
+<div class="relative w-full max-w-[390px] h-screen max-h-[844px] overflow-hidden bg-background flex flex-col">
+<!-- 1. Dimmed Background Context (Top ~10% of viewport) -->
+<div class="relative h-[12%] w-full bg-surface px-4 pt-4 flex flex-col justify-between select-none pointer-events-none">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[22px]">landscape</span>
+<span class="font-headline-md text-headline-md text-on-surface">心得與登頂</span>
+</div>
+<span class="font-badge text-badge text-on-surface-variant bg-surface-alt px-2 py-1 rounded-lg">臺科大登山社</span>
+</div>
+<div class="h-4 w-full bg-surface-alt rounded-t-xl opacity-60"></div>
+<!-- Dark-slate dimmed backdrop -->
+<div class="absolute inset-0 bg-on-surface/45 backdrop-blur-[2px] z-10"></div>
+</div>
+<!-- 2. Bottom Sheet Container (90% viewport height, rounded-t-[20px] pure white surface) -->
+<div class="relative z-20 flex-1 -mt-3 bg-surface flex flex-col shadow-sm overflow-hidden" style="border-top-left-radius: 20px; border-top-right-radius: 20px;">
+<!-- Top Drag Handle Bar -->
+<div class="w-full pt-2.5 pb-1 flex justify-center shrink-0">
+<div class="w-9 h-1 rounded-full bg-border-light"></div>
+</div>
+<!-- Sheet Header -->
+<header class="px-4 py-2 flex items-center justify-between border-b border-border shrink-0">
+<h1 class="font-headline-md text-headline-md text-on-surface tracking-tight">新增登頂紀錄</h1>
+<button aria-label="關閉" class="w-[44px] h-[44px] -mr-2 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-alt active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[22px]">close</span>
+</button>
+</header>
+<!-- 3. Scrollable Form Body -->
+<main class="flex-1 overflow-y-auto no-scrollbar px-4 py-5 space-y-6">
+<!-- Route / Event Selector -->
+<section class="space-y-2.5">
+<label class="block font-table-header text-table-header text-on-surface" for="route-select">
+            選擇活動或路線名稱
+          </label>
+<div class="relative">
+<select class="w-full min-h-[44px] pl-3.5 pr-10 py-2.5 bg-surface border border-border-light rounded-xl font-table-cell text-table-cell text-on-surface tabular-nums appearance-none focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors" id="route-select">
+<option selected="" value="hehuan-north">合歡山北峰・2026/11/16</option>
+<option value="yushan-main">玉山主峰・2026/10/24</option>
+<option value="jiaming-lake">嘉明湖國家步道・2026/10/08</option>
+<option value="qixing-mountain">七星山主東峰・2026/09/19</option>
+</select>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+              keyboard_arrow_down
+            </span>
+</div>
+<!-- Mountain Category Pills -->
+<div aria-label="山岳分級" class="flex items-center gap-2 pt-1" role="group">
+<button class="category-pill min-h-[36px] px-3.5 py-1.5 rounded-lg font-badge text-badge bg-primary text-on-primary border border-primary transition-all active:scale-95" data-category="百岳" type="button">
+              百岳
+            </button>
+<button class="category-pill min-h-[36px] px-3.5 py-1.5 rounded-lg font-badge text-badge bg-surface-alt text-on-surface-variant border border-border hover:bg-surface-container-high transition-all active:scale-95" data-category="中級山" type="button">
+              中級山
+            </button>
+<button class="category-pill min-h-[36px] px-3.5 py-1.5 rounded-lg font-badge text-badge bg-surface-alt text-on-surface-variant border border-border hover:bg-surface-container-high transition-all active:scale-95" data-category="郊山" type="button">
+              郊山
+            </button>
+</div>
+</section>
+<!-- Rating Selectors Row -->
+<section class="grid grid-cols-1 gap-4 pt-1">
+<!-- Difficulty Rating -->
+<div class="p-3.5 rounded-xl bg-background border border-border flex items-center justify-between">
+<div class="space-y-0.5">
+<span class="block font-table-header text-table-header text-on-surface">路線難度評分</span>
+<span class="block font-badge text-badge text-on-surface-variant">體力與地形綜合評估</span>
+</div>
+<div class="flex items-center gap-2">
+<div aria-label="路線難度評分" class="flex items-center" id="difficulty-stars" role="radiogroup">
+<button aria-label="1分" class="rating-btn w-[30px] h-[44px] flex items-center justify-center text-primary active:scale-90 transition-transform" data-value="1" type="button">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">landscape</span>
+</button>
+<button aria-label="2分" class="rating-btn w-[30px] h-[44px] flex items-center justify-center text-primary active:scale-90 transition-transform" data-value="2" type="button">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">landscape</span>
+</button>
+<button aria-label="3分" class="rating-btn w-[30px] h-[44px] flex items-center justify-center text-primary active:scale-90 transition-transform" data-value="3" type="button">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">landscape</span>
+</button>
+<button aria-label="4分" class="rating-btn w-[30px] h-[44px] flex items-center justify-center text-primary active:scale-90 transition-transform" data-value="4" type="button">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">landscape</span>
+</button>
+<button aria-label="5分" class="rating-btn w-[30px] h-[44px] flex items-center justify-center text-border-light active:scale-90 transition-transform" data-value="5" type="button">
+<span class="material-symbols-outlined text-[20px]">landscape</span>
+</button>
+</div>
+<span class="font-table-header text-table-header text-on-surface tabular-nums min-w-[34px] text-right" id="difficulty-value">4 / 5</span>
+</div>
+</div>
+<!-- Scenery Rating -->
+<div class="p-3.5 rounded-xl bg-background border border-border flex items-center justify-between">
+<div class="space-y-0.5">
+<span class="block font-table-header text-table-header text-on-surface">風景推薦指數</span>
+<span class="block font-badge text-badge text-on-surface-variant">沿途展望與視野表現</span>
+</div>
+<div class="flex items-center gap-2">
+<div aria-label="風景推薦指數" class="flex items-center" id="scenery-stars" role="radiogroup">
+<button aria-label="1分" class="rating-btn w-[30px] h-[44px] flex items-center justify-center text-warning active:scale-90 transition-transform" data-value="1" type="button">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">star</span>
+</button>
+<button aria-label="2分" class="rating-btn w-[30px] h-[44px] flex items-center justify-center text-warning active:scale-90 transition-transform" data-value="2" type="button">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">star</span>
+</button>
+<button aria-label="3分" class="rating-btn w-[30px] h-[44px] flex items-center justify-center text-warning active:scale-90 transition-transform" data-value="3" type="button">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">star</span>
+</button>
+<button aria-label="4分" class="rating-btn w-[30px] h-[44px] flex items-center justify-center text-warning active:scale-90 transition-transform" data-value="4" type="button">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">star</span>
+</button>
+<button aria-label="5分" class="rating-btn w-[30px] h-[44px] flex items-center justify-center text-warning active:scale-90 transition-transform" data-value="5" type="button">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">star</span>
+</button>
+</div>
+<span class="font-table-header text-table-header text-on-surface tabular-nums min-w-[34px] text-right" id="scenery-value">5 / 5</span>
+</div>
+</div>
+</section>
+<!-- Reflection Textarea -->
+<section class="space-y-2">
+<label class="block font-table-header text-table-header text-on-surface" for="reflection-input">
+            登山心得與路況紀錄
+          </label>
+<textarea class="w-full p-3.5 bg-surface border border-border-light rounded-xl font-table-cell text-table-cell text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary resize-none transition-colors" id="reflection-input" placeholder="記錄本次行程的天氣、路況、裝備建議或難忘瞬間..." rows="4">清晨五點從小風口出發，稜線視野極佳，風勢較大建議攜帶防風外套。隊友彼此照應順利完登。</textarea>
+<div class="flex justify-end">
+<span class="font-badge text-badge text-on-surface-variant tabular-nums" id="char-count">已輸入 42 字</span>
+</div>
+</section>
+<!-- Multi-Photo Upload Section -->
+<section class="space-y-2.5 pb-2">
+<div class="flex items-center justify-between">
+<label class="block font-table-header text-table-header text-on-surface">
+              活動與登頂照片 <span class="text-on-surface-variant font-normal tabular-nums">(最多 5 張)</span>
+</label>
+</div>
+<div class="grid grid-cols-3 gap-3" id="photo-grid">
+<!-- Uploaded Photo 1 -->
+<div class="photo-item relative aspect-square rounded-xl overflow-hidden border border-border bg-surface-alt group">
+<img class="w-full h-full object-cover" data-alt="A crisp, high-altitude mountain ridge trail in Taiwan during golden hour sunrise, featuring green alpine bamboo grass and distant layered peaks under a clear pale blue sky. The lighting is bright, clean, and natural, evoking a minimalist outdoor adventure aesthetic with subtle emerald and slate tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCrwRWRceuXZuF4H9YUYG6iwVx_x-r5pdZDOuppf-aOjXsKBcWWb7Qrp06qa67ZlriSsay_egTSlIR9mvFFGVxxhxcSY-C4J5DfQRT3ese1-qbzxQQjUULb-bx1EBipp2EbzOqCeAmATLyCvYXMIdFnoObSl6DmOrDhkhq0nbXjYgdCo53O0AQvG9wy_X23S1U6kTQBSNIEluZKsoQnwiaKlrcnhWFghmTuq-BIQnE4ut0NAYrE4chRircjy3qk2z8"/>
+<button aria-label="移除照片" class="remove-photo-btn absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-on-surface/65 text-surface flex items-center justify-center hover:bg-on-surface active:scale-90 transition-all" type="button">
+<span class="material-symbols-outlined text-[16px]">close</span>
+</button>
+</div>
+<!-- Uploaded Photo 2 -->
+<div class="photo-item relative aspect-square rounded-xl overflow-hidden border border-border bg-surface-alt group">
+<img class="w-full h-full object-cover" data-alt="University hiking club members standing together at a rocky mountain summit marker with a wooden elevation sign, wearing technical windbreakers and backpacks. Crisp daylight, clean natural colors, expansive cloud sea in the background, reflecting a structured and authentic outdoor club atmosphere." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAPFrtLErPf6T6g9rmGLd1Y8-QPWBxR_XzQ0EcptT76JDmJXsmO01kjwAf6vxqSYHWMBxpo-PDLNy2NUtMvGGZJKwwhevVgWJNDQk2qZcwYu7U_NGq6yt8LZA-8uvVkjeVtHRa0OqQr6rYAsC6CU4jsqptg10vzhBiCSkco8zf3TBrrWAGwaRc1sKosmJeX6-RKwoUoETzlxK7XOAcs4bnDgfRwn-nBaAn-rzvbppYOFl-Q1vkQRvhbiDgi0tROrAo"/>
+<button aria-label="移除照片" class="remove-photo-btn absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-on-surface/65 text-surface flex items-center justify-center hover:bg-on-surface active:scale-90 transition-all" type="button">
+<span class="material-symbols-outlined text-[16px]">close</span>
+</button>
+</div>
+<!-- Add Photo Tile -->
+<button class="aspect-square rounded-xl border border-dashed border-border-light bg-background hover:bg-surface-alt flex flex-col items-center justify-center gap-1.5 text-on-surface-variant active:scale-95 transition-all" id="add-photo-btn" type="button">
+<span class="material-symbols-outlined text-[24px] text-primary">add_a_photo</span>
+<span class="font-badge text-badge">+ 新增照片</span>
+</button>
+</div>
+</section>
+</main>
+<!-- 4. Sticky Sheet Footer (with iOS safe-area inset padding) -->
+<footer class="px-4 pt-3 pb-safe bg-surface border-t border-border shrink-0 space-y-2">
+<button class="w-full min-h-[48px] bg-primary hover:bg-primary-container text-on-primary font-table-header text-table-header rounded-xl flex items-center justify-center transition-all active:scale-[0.98]" id="submit-btn" type="button">
+          儲存並發布心得
+        </button>
+<button class="w-full min-h-[44px] bg-transparent hover:bg-surface-alt text-on-surface-variant font-table-header text-table-header rounded-xl flex items-center justify-center transition-colors" id="cancel-btn" type="button">
+          取消
+        </button>
+</footer>
+</div>
+</div>
+<script>
+    // Category Pills Interaction
+    document.querySelectorAll('.category-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        document.querySelectorAll('.category-pill').forEach(p => {
+          p.classList.remove('bg-primary', 'text-on-primary', 'border-primary');
+          p.classList.add('bg-surface-alt', 'text-on-surface-variant', 'border-border');
+        });
+        pill.classList.remove('bg-surface-alt', 'text-on-surface-variant', 'border-border');
+        pill.classList.add('bg-primary', 'text-on-primary', 'border-primary');
+      });
+    });
+
+    // Rating Interaction Helper
+    function setupRating(containerId, valueDisplayId, activeColorClass) {
+      const container = document.getElementById(containerId);
+      const display = document.getElementById(valueDisplayId);
+      const buttons = container.querySelectorAll('.rating-btn');
+
+      buttons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = parseInt(btn.getAttribute('data-value'), 10);
+          display.textContent = `${val} / 5`;
+          buttons.forEach(b => {
+            const bVal = parseInt(b.getAttribute('data-value'), 10);
+            const icon = b.querySelector('.material-symbols-outlined');
+            if (bVal <= val) {
+              b.classList.remove('text-border-light');
+              b.classList.add(activeColorClass);
+              icon.style.fontVariationSettings = "'FILL' 1";
+            } else {
+              b.classList.remove(activeColorClass);
+              b.classList.add('text-border-light');
+              icon.style.fontVariationSettings = "'FILL' 0";
+            }
+          });
+        });
+      });
+    }
+
+    setupRating('difficulty-stars', 'difficulty-value', 'text-primary');
+    setupRating('scenery-stars', 'scenery-value', 'text-warning');
+
+    // Character Count Helper
+    const textarea = document.getElementById('reflection-input');
+    const charCount = document.getElementById('char-count');
+    function updateCount() {
+      const len = textarea.value.length;
+      charCount.textContent = `已輸入 ${len} 字`;
+    }
+    textarea.addEventListener('input', updateCount);
+    updateCount();
+
+    // Remove Photo Interaction
+    document.querySelectorAll('.remove-photo-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const item = btn.closest('.photo-item');
+        if (item) item.remove();
+      });
+    });
+  </script>
+</body></html>

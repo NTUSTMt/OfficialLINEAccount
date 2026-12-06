@@ -11,19 +11,15 @@ describe('75. 活動出隊足跡「山系拍立得心得牆 (Reflection Wall)」
   const zhJson = JSON.parse(fs.readFileSync(path.resolve('src/locales/zh.json'), 'utf8'));
   const enJson = JSON.parse(fs.readFileSync(path.resolve('src/locales/en.json'), 'utf8'));
 
-  it('1. 拍立得心得牆組件 (ReflectionWallModal) 應具備 3D 翻面、相片燈箱與 FAB 撰寫按鈕', () => {
-    // 檢查 3D 翻面與視差立體效果
+  it('1. 輕量卡片心得牆組件 (ReflectionWallModal) 應具備公開/未公開統計、相片燈箱與 FAB 撰寫按鈕', () => {
+    // 檢查 M6-2 頂部公開/未公開篇數統計與純返回導覽
     assert.ok(
-      wallModalContent.includes('transformStyle: \'preserve-3d\'') || wallModalContent.includes('preserve-3d'),
-      'Card should support 3D transform style preserve-3d'
+      wallModalContent.includes('fetchEventReflectionStats') && wallModalContent.includes('statsSummary'),
+      'Component should fetch and display public/private statsSummary'
     );
     assert.ok(
-      wallModalContent.includes('backfaceVisibility: \'hidden\'') || wallModalContent.includes('backface-visibility'),
-      'Card backface should be hidden during 3D flip'
-    );
-    assert.ok(
-      wallModalContent.includes('flippedCards') && wallModalContent.includes('toggleFlip'),
-      'Component should have flip card toggle logic'
+      wallModalContent.includes('myReflectionBadge'),
+      'Component should highlight current user reflection with myReflectionBadge'
     );
 
     // 檢查點擊相片開啟全螢幕高畫質燈箱

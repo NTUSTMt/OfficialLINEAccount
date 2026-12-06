@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+
+<html class="light" lang="zh-Hant"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>心得全文檢視 - 國立臺灣科技大學登山社</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-fixed-variant": "#005137",
+            "on-tertiary-container": "#fffbff",
+            "danger": "#dc2626",
+            "on-primary-container": "#f5fff7",
+            "tertiary": "#9b3e3b",
+            "border": "#e2e8f0",
+            "primary-fixed-dim": "#68dba9",
+            "inverse-primary": "#68dba9",
+            "error": "#ba1a1a",
+            "on-background": "#171d19",
+            "surface-container-high": "#e4eae4",
+            "secondary-fixed": "#dbe1ff",
+            "on-tertiary": "#ffffff",
+            "inverse-surface": "#2c322e",
+            "surface": "#ffffff",
+            "on-surface-variant": "#64748b",
+            "tertiary-container": "#ba5551",
+            "border-light": "#cbd5e1",
+            "on-secondary-container": "#fefcff",
+            "on-primary": "#ffffff",
+            "on-surface": "#0f172a",
+            "on-primary-fixed": "#002114",
+            "surface-dim": "#d5dcd6",
+            "on-tertiary-fixed-variant": "#7f2928",
+            "surface-container-lowest": "#ffffff",
+            "secondary-container": "#316bf3",
+            "outline": "#6d7a72",
+            "surface-container-low": "#eff5ef",
+            "error-container": "#ffdad6",
+            "warning": "#d97706",
+            "surface-tint": "#006c4a",
+            "surface-alt": "#f1f5f9",
+            "on-secondary-fixed": "#00174b",
+            "tertiary-fixed": "#ffdad7",
+            "surface-bright": "#f5fbf5",
+            "background": "#f8fafc",
+            "secondary-fixed-dim": "#b4c5ff",
+            "on-error": "#ffffff",
+            "tertiary-fixed-dim": "#ffb3ae",
+            "primary": "#006948",
+            "primary-container": "#00855d",
+            "surface-container-highest": "#dee4de",
+            "on-secondary-fixed-variant": "#003ea8",
+            "on-tertiary-fixed": "#410004",
+            "secondary": "#0051d5",
+            "on-secondary": "#ffffff",
+            "surface-container": "#e9efe9",
+            "primary-fixed": "#85f8c4",
+            "on-error-container": "#93000a",
+            "surface-variant": "#dee4de",
+            "outline-variant": "#bccac0",
+            "inverse-on-surface": "#ecf2ec"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "margin": "16px",
+            "space-xs": "4px",
+            "space-md": "12px",
+            "space-sm": "8px",
+            "space-xl": "24px",
+            "space-lg": "16px",
+            "gutter": "12px"
+          },
+          "fontFamily": {
+            "table-header": ["Inter"],
+            "headline-lg": ["Inter"],
+            "headline-md": ["Inter"],
+            "badge": ["Inter"],
+            "table-cell": ["Inter"]
+          },
+          "fontSize": {
+            "table-header": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "headline-lg": ["22px", { "lineHeight": "28px", "fontWeight": "700" }],
+            "headline-md": ["18px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "badge": ["12px", { "lineHeight": "15px", "fontWeight": "600" }],
+            "table-cell": ["13.4px", { "lineHeight": "19px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    body {
+      -webkit-tap-highlight-color: transparent;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-surface antialiased min-h-screen flex justify-center">
+<!-- Mobile 390px LIFF Container -->
+<div class="w-full max-w-[390px] bg-background min-h-screen flex flex-col relative border-x border-border">
+<!-- 1. Compact Sticky Top Header -->
+<header class="sticky top-0 w-full z-40 bg-surface border-b border-border flex justify-between items-center px-2 py-2">
+<div class="flex items-center gap-1">
+<button aria-label="返回" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-on-surface hover:bg-surface-alt active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[22px]" data-icon="chevron_left">chevron_left</span>
+</button>
+<h1 class="font-headline-md text-headline-md text-on-surface tracking-tight">心得全文檢視</h1>
+</div>
+<div class="flex items-center gap-1">
+<button class="min-h-[44px] px-3 flex items-center justify-center rounded-xl font-table-header text-table-header text-primary hover:bg-surface-alt active:scale-95 transition-all duration-150" type="button">
+          編輯
+        </button>
+<button aria-label="分享與更多選項" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-on-surface-variant hover:bg-surface-alt active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="ios_share">ios_share</span>
+</button>
+</div>
+</header>
+<!-- Main Scrollable Content -->
+<main class="flex-1 pb-28">
+<!-- 2. Hero Photo Carousel -->
+<section aria-label="登頂照片輪播" class="relative w-full aspect-video bg-surface-alt overflow-hidden border-b border-border">
+<div class="flex w-full h-full transition-transform duration-300 ease-out" id="carousel-track">
+<div class="w-full h-full flex-shrink-0 relative">
+<img class="w-full h-full object-cover" data-alt="A breathtaking wide 16:9 alpine ridge sunrise photograph at Hehuanshan North Peak in Taiwan. Golden morning sunlight illuminates rolling emerald-green Yushan bamboo grasslands and rugged slate ridgelines under a crisp, clear pale blue sky with soft sea of clouds in the distant valley. Minimalist editorial outdoor photography style with natural high-contrast lighting and calm, inspiring atmosphere." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDRUzhAqtSJyDWmYC3ERY1hUH0vzw1yYKgQBJpVO5fBC6DWDE2VLAV2e8y8jzNrGRS6JU4UXnFrajaMbEm_2SSIhxktfmIntVAk0rBPPLqL0udWd1BjLfuCUKUyNHIpzEIxtkPM3_fY2lcUwIBaJx_XxJOtr4uMF2R6_akK7pbsY3UEUE3VPlsnlAGMTPAz0UdMLH2Mawvf9L68kZwBHciDKcOKTTxgpGrw2hqKxk7czkvmFwRFKRw7gjVHr_K07HY"/>
+</div>
+<div class="w-full h-full flex-shrink-0 relative">
+<img class="w-full h-full object-cover" data-alt="A wide 16:9 mountain trail photograph showing university hikers ascending a steep gravel and slate slope at dawn along the Hehuanshan North Peak trail. Cool slate shadows contrast with warm sunrise highlights on the alpine ridge, captured in a clean, authentic documentary outdoor photography style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAM6k1mz8jfTsTG1KBx3EecQ14bdXGz5bL148sSeccSxZZ9tIy5BQW3Vm5Sxk2NlEnlJfQFDd9GX3xfCe0PQEZZMBJ5RpV-oqP2Mc_W2SvGHXCA1QM1TpqGqMpKPLlNqkPXYs5YJLNGoJf8tk9D1_c-IxjxQKVGUM7_cxwJKqWDNyLi75MCqRrlGfDXRO-iP95K7C4aFeK7qb-NUt1ASJ2tpwDGG7jXpKk5lNJbLeOpFuMVltIq-NqClUNL5o3a3CA"/>
+</div>
+<div class="w-full h-full flex-shrink-0 relative">
+<img class="w-full h-full object-cover" data-alt="A wide 16:9 panoramic view from the 3,422m summit marker of Hehuanshan North Peak overlooking distant central Taiwan mountain ranges. Crisp morning air, subtle mist in the valleys, and bright natural daylight creating a serene, minimalist editorial aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDQUidgkVmJ_9RyQcd0cLHu0Twen_UQhKYH2VQ7dd-wfCyuBGgwEdbmzpOtsOzoImHTWRXcU69v8PK4cQBodMf7qRy3GxOwKBd9bQe70EbFUc-ibFXaa06JZT0hzb5anPjBXKGCpC13gQMBAfGHPPPwIPU-cbkQEMHHXUBrTS6-8tAg8CmbXTagxLvzOjnssGvD76K3tbq5lKNu2gz0BGxK_wvIDELIK_aM2GykK94OHg1bEcP8a1JP4euDAX_Q3Mg"/>
+</div>
+<div class="w-full h-full flex-shrink-0 relative">
+<img class="w-full h-full object-cover" data-alt="A wide 16:9 photograph of a small group of mountaineers resting on the grassy alpine ridge of Hehuanshan North Peak, wearing windproof shells and carrying technical backpacks, framed against expansive mountain vistas in soft morning light." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB-GfNkgNXQ9qe1nag4xoSeSVrJGx0BuRzNlZdC-KPiWnjU5ptSS-Qh49FGrLe1EtHP8xB55KjRh0RNerxfl8O4RPkbLYyUbcVTWg0Qv8yMfkgsjzlSI6QeOh5WSda9omw1z2pvMIAts9cYewYLeUKRv5njv4LMjNFq1JE-P0Uo9S6zJwlCHY4HIowuTgvzAoyGoDg4Y333_sv7nZqY9tmwjtzaZ7sbmmQnCvo-406VbefpJaY3Yd5vUL8I54ulREI"/>
+</div>
+</div>
+<!-- Subtle bottom gradient for legibility of dots & counter -->
+<div class="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-on-surface/40 to-transparent"></div>
+<!-- Pagination Dots (Bottom Center) -->
+<div class="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-10" id="carousel-dots">
+<button aria-label="第 1 張照片" class="w-4 h-1.5 rounded-full bg-surface transition-all duration-200" data-index="0" type="button"></button>
+<button aria-label="第 2 張照片" class="w-1.5 h-1.5 rounded-full bg-surface/50 transition-all duration-200" data-index="1" type="button"></button>
+<button aria-label="第 3 張照片" class="w-1.5 h-1.5 rounded-full bg-surface/50 transition-all duration-200" data-index="2" type="button"></button>
+<button aria-label="第 4 張照片" class="w-1.5 h-1.5 rounded-full bg-surface/50 transition-all duration-200" data-index="3" type="button"></button>
+</div>
+<!-- Photo Counter Pill (Bottom Right) -->
+<div class="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-on-surface/70 backdrop-blur-sm text-on-primary font-badge text-badge tabular-nums z-10" id="carousel-counter">
+          1 / 4
+        </div>
+</section>
+<!-- Content Stack -->
+<div class="px-4 pt-4 space-y-3">
+<!-- 3. Summit Title & Metadata Card -->
+<section class="bg-surface border border-border rounded-xl p-4 space-y-3">
+<div class="flex items-center justify-between gap-2">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-container-low text-primary font-badge text-badge tabular-nums border border-primary/15">
+<span class="material-symbols-outlined text-[15px]" data-icon="landscape">landscape</span>
+              百岳・3,422m
+            </span>
+<span class="inline-flex items-center gap-1 text-on-surface-variant font-table-cell text-table-cell tabular-nums">
+<span class="material-symbols-outlined text-[15px]" data-icon="calendar_today">calendar_today</span>
+              2026/11/16
+            </span>
+</div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">合歡山北峰</h2>
+<!-- Two Clean Metric Pills -->
+<div class="flex flex-wrap items-center gap-2 pt-1">
+<div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-background border border-border text-on-surface font-badge text-badge tabular-nums">
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant" data-icon="terrain">terrain</span>
+<span>路線難度 4 / 5</span>
+</div>
+<div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-background border border-border text-on-surface font-badge text-badge tabular-nums">
+<span class="material-symbols-outlined text-[16px] text-primary" data-icon="visibility">visibility</span>
+<span>風景推薦 5 / 5</span>
+</div>
+</div>
+</section>
+<!-- 4. Full Reflection Article Body -->
+<article class="bg-surface border border-border rounded-xl p-5 space-y-4">
+<div class="flex items-center justify-between border-b border-border pb-3">
+<span class="font-table-header text-table-header text-on-surface">攀登紀錄與心得</span>
+<span class="font-badge text-badge text-on-surface-variant">國立臺灣科技大學登山社</span>
+</div>
+<div class="space-y-4 font-table-cell text-table-cell text-on-surface leading-[1.75]">
+<p>
+              清晨五點從小風口登山口起登，氣溫約攝氏四度，頭燈光束在微暗的晨霧中照亮前方的碎石陡坡。前段約零點八公里的爬升相當考驗腿部肌耐力，隨著天色漸亮，轉入開闊的稜線箭竹草坡後視野瞬間展開，遠方的奇萊連峰與中央山脈輪廓在日出金光中清晰可見。
+            </p>
+<p>
+              登頂前最後一段稜線風勢偏強，陣風吹拂下體感溫度明顯下降，但山頂視野極佳，雲海在山谷間緩緩流動。這次隊伍行進節奏控制得宜，隊友彼此照應穩定配速，在陡上路段適時調整呼吸與補給間隔，全員皆順利且安全地抵達海拔 3,422 公尺的北峰三角點。
+            </p>
+<p>
+              裝備方面再次體會到防風外套與保暖頭巾的重要性。高海拔稜線幾乎沒有遮蔽物，只要停下腳步休息，汗水蒸發會迅速帶走體溫；行進間維持洋蔥式穿法、登頂後立即套上防風層並補充溫熱飲水，才能在享受壯麗高山景致的同時保持最佳身體狀態。
+            </p>
+</div>
+</article>
+<!-- 5. Photo Gallery Grid -->
+<section class="bg-surface border border-border rounded-xl p-4 space-y-3">
+<div class="flex items-center justify-between">
+<h3 class="font-table-header text-table-header text-on-surface">行程相簿</h3>
+<span class="font-badge text-badge text-on-surface-variant tabular-nums">共 4 張</span>
+</div>
+<div class="grid grid-cols-3 gap-2">
+<button class="aspect-square rounded-lg overflow-hidden border border-border bg-surface-alt active:scale-95 transition-transform duration-150" data-gallery-index="1" type="button">
+<img class="w-full h-full object-cover" data-alt="Square thumbnail photograph of hikers ascending a steep gravel mountain trail at dawn with headlamps and alpine scrub, clean natural lighting and minimalist outdoor documentary style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAWSmNv_qcLpsLJUIXxThgYJSh_i9wAA9VPXmPnctLcmA7wH_1dRf7fgIcU8Gjkb5umi4gFJNMWXVQDCAv8bd1ZYs53YZNC1jmVFJgdl4F_a4rJ3kuPsbSM6bkkfDms-v7hQAkYWWjQJTWgd2AeC45PAo84m613Qz_ywMLgWsrK-d7DkwTxbYsRZpAOoicK86BxWvFkL8pNdU6MtL481vs7ageOqUCSS9cqkdqtWt3dTOC7UPfAzGZ-TotAIVIFL-o"/>
+</button>
+<button class="aspect-square rounded-lg overflow-hidden border border-border bg-surface-alt active:scale-95 transition-transform duration-150" data-gallery-index="2" type="button">
+<img class="w-full h-full object-cover" data-alt="Square thumbnail photograph of the wooden summit marker at Hehuanshan North Peak 3422m with clear blue sky and distant layered mountain peaks in crisp morning light." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCybYCxbrnFkfuFSPoZwQWXtn786B1lj8SxU1ChqGbtWX8-bbyxYc1ebAl_z3u1j4y_sNDRbNmzSCWVHudsMISpwmLdR9Z_ZcbEzu94660_LP6p-Ct9LQQzfiLS61Su5Y6whEEFjW0u-A-mZ-06L3186mKFawSbLylVYKqgO0oPPEthONWWwJRNQ8rgPfgAotp6pLUgANYNXgpod6xSbtq7RNBEKjO_V81P1JjIroy1wLbfK0dDF9ClDKGwV88x4jk"/>
+</button>
+<button class="aspect-square rounded-lg overflow-hidden border border-border bg-surface-alt active:scale-95 transition-transform duration-150" data-gallery-index="3" type="button">
+<img class="w-full h-full object-cover" data-alt="Square thumbnail photograph of hiking teammates resting along the green bamboo grass ridge overlooking a sea of clouds in Taiwan, wearing technical windbreakers." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBGh3DYLzCl3P8q8x9C-uMlLzYlYaN-6gtI6gREDkv-PlAkgLLUGpW06OVpnSUwks1T6gAMadnFTqjdwppUVw1cpHN9Pna8XzFxn1R3_tnR97rVEx4TMi-L-asIiTL5tTaKJ4G140eOaSX-9Uopu-Ke9Q5aD00_NZ0Kt7NZXRauPYwLmd2IRenkWID5xN4_jt8g67HmV5_VDh_Pfe8Df_td0cOrYw0Tf4G0gJoOLyvECeCdItGpLeLcTMxfxD7Y-6U"/>
+</button>
+</div>
+</section>
+</div>
+</main>
+<!-- 6. Sticky Bottom Action Bar -->
+<footer class="fixed bottom-0 w-full max-w-[390px] z-40 bg-surface/95 backdrop-blur-sm border-t border-border px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom,0px))]">
+<div class="flex items-center gap-2.5">
+<button class="flex-1 min-h-[44px] px-3 py-2 rounded-xl border border-border bg-surface text-on-surface font-table-header text-table-header flex items-center justify-center gap-1.5 hover:bg-surface-alt active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant" data-icon="group">group</span>
+<span>查看同隊心得牆</span>
+</button>
+<button class="flex-1 min-h-[44px] px-3 py-2 rounded-xl bg-primary text-on-primary font-table-header text-table-header flex items-center justify-center gap-1.5 hover:bg-primary-container active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="edit">edit</span>
+<span>編輯此篇紀錄</span>
+</button>
+</div>
+</footer>
+</div>
+<script>
+    (function () {
+      const track = document.getElementById('carousel-track');
+      const dots = document.querySelectorAll('#carousel-dots button');
+      const counter = document.getElementById('carousel-counter');
+      const galleryBtns = document.querySelectorAll('[data-gallery-index]');
+      const total = dots.length;
+      let currentIndex = 0;
+
+      function updateCarousel(index) {
+        currentIndex = (index + total) % total;
+        track.style.transform = `translateX(-${currentIndex * 100}%)`;
+        counter.textContent = `${currentIndex + 1} / ${total}`;
+        dots.forEach((dot, idx) => {
+          if (idx === currentIndex) {
+            dot.classList.remove('w-1.5', 'bg-surface/50');
+            dot.classList.add('w-4', 'bg-surface');
+          } else {
+            dot.classList.remove('w-4', 'bg-surface');
+            dot.classList.add('w-1.5', 'bg-surface/50');
+          }
+        });
+      }
+
+      dots.forEach((dot) => {
+        dot.addEventListener('click', () => {
+          const idx = parseInt(dot.getAttribute('data-index'), 10);
+          updateCarousel(idx);
+        });
+      });
+
+      galleryBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.getAttribute('data-gallery-index'), 10);
+          updateCarousel(idx);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+
+      let startX = 0;
+      track.addEventListener('touchstart', (e) => {
+        startX = e.touches[0].clientX;
+      }, { passive: true });
+
+      track.addEventListener('touchend', (e) => {
+        const diff = startX - e.changedTouches[0].clientX;
+        if (Math.abs(diff) > 40) {
+          updateCarousel(diff > 0 ? currentIndex + 1 : currentIndex - 1);
+        }
+      }, { passive: true });
+    })();
+  </script>
+</body></html>

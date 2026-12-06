@@ -833,6 +833,36 @@ export const fetchEventPublicReflections = async (eventId: string): Promise<Publ
   }
 };
 
+export interface EventReflectionStats {
+  publicCount: number;
+  privateCount: number;
+}
+
+/**
+ * 取得特定活動的公開與未公開心得篇數統計 (透過 get_event_reflection_stats_rpc)
+ */
+export const fetchEventReflectionStats = async (eventId: string): Promise<EventReflectionStats | null> => {
+  if (!supabase || !eventId) return null;
+
+  try {
+    const { data, error } = await supabase.rpc('get_event_reflection_stats_rpc', {
+      p_event_id: eventId
+    });
+
+    if (error || !data || typeof data !== 'object') {
+      return null;
+    }
+
+    const record = data as Record<string, unknown>;
+    return {
+      publicCount: Number(record.publicCount) || 0,
+      privateCount: Number(record.privateCount) || 0
+    };
+  } catch {
+    return null;
+  }
+};
+
 /**
  * 自動/手動同步幹部快取至 Supabase officers 表
  */

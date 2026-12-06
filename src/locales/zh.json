@@ -491,7 +491,10 @@
       "totalExpense": "Total Expense",
       "accumulatedLabel": "累計花費金額",
       "pendingCount": "{{count}} 筆繳費審核中",
-      "cleared": "所有款項已結清"
+      "cleared": "所有款項已結清",
+      "eventsCountLabel": "參與活動",
+      "equipmentsCountLabel": "裝備借用",
+      "confirmedPaymentsLabel": "已核銷繳費"
     },
     "tab": {
       "all": "全部",
@@ -513,6 +516,40 @@
       "none": "無",
       "descLabel": "說明：",
       "descText": "幹部對帳完成後，狀態會自動更新為「已核銷 Confirmed」。如有疑問，請在此帳號聯繫社團幹部。"
+    },
+    "sectionTab": {
+      "events": "活動報名",
+      "equipment": "裝備租借",
+      "payments": "繳費明細"
+    },
+    "events": {
+      "empty": "目前沒有活動報名紀錄",
+      "roleLabel": "審查狀態",
+      "payStatusLabel": "繳費狀態",
+      "codeLabel": "報名序號",
+      "goPay": "前往繳費",
+      "goReflect": "前往填寫登頂心得",
+      "openLineGroup": "開啟活動 LINE 群組"
+    },
+    "equipment": {
+      "empty": "目前沒有裝備租借紀錄",
+      "pickupLabel": "取件日期",
+      "returnLabel": "歸還日期",
+      "orderIdLabel": "訂單編號"
+    },
+    "receiptModal": {
+      "title": "匯款憑證預覽",
+      "amountLabel": "申報金額",
+      "last5Label": "帳號後五碼",
+      "statusLabel": "核銷狀態",
+      "timeLabel": "上傳時間",
+      "downloadOriginal": "開啟原圖",
+      "close": "關閉預覽",
+      "zoomIn": "點擊圖片放大檢視",
+      "zoomReset": "點擊還原縮放",
+      "viewProofBtn": "檢視匯款憑證",
+      "reReportBtn": "重新申報",
+      "exceptionTitle": "異常說明"
     }
   },
   "achievements": {
@@ -534,7 +571,8 @@
       "title": "我的出隊成就",
       "subtitle": "一步一腳印，記錄每一次出隊的回憶！",
       "attendedLabel": "出隊次數",
-      "reflectionsLabel": "回憶篇數"
+      "reflectionsLabel": "回憶篇數",
+      "pendingLabel": "待撰寫"
     },
     "list": {
       "title": "已參與活動清單",
@@ -551,7 +589,7 @@
       "editBtn": "編輯心得",
       "cancelEditBtn": "取消編輯",
       "saveEditBtn": "儲存修改",
-      "difficultyLabel": "路線難易度 (1~5 星)",
+      "difficultyLabel": "路線難易度 (1~5 級)",
       "beautyLabel": "風景推薦度 (1~5 星)",
       "contentLabel": "心得分享 (最少 10 字)",
       "contentPlaceholder": "跟大家分享一下這次的收穫、山上的趣事，或是想特別感謝哪位幹部/嚮導吧！祝登山愉快！",
@@ -565,7 +603,9 @@
       "closeBtn": "關閉視窗",
       "cancelBtn": "取消",
       "submittingBtn": "提交中...",
-      "submitBtn": "送出心得"
+      "submitBtn": "送出心得",
+      "selectActivityLabel": "選擇活動或路線",
+      "charCount": "已輸入 {{count}} 字"
     },
     "wall": {
       "title": "活動出隊心得牆",
@@ -577,7 +617,28 @@
       "flipHint": "點擊卡片翻面閱讀全文，點擊相片可開啟高畫質燈箱",
       "anonymousAuthor": "登山山友",
       "itemsCount": "共 {{count}} 則足跡分享",
-      "close": "返回出隊足跡"
+      "close": "返回出隊足跡",
+      "filterAll": "全部心得",
+      "filterPhotos": "附照片",
+      "filterLatest": "最新發布",
+      "myReflectionBadge": "我的心得",
+      "memoriesCount": "篇隊員心得",
+      "writeFirst": "撰寫第一篇心得",
+      "statsSummary": "{{publicCount}} 篇公開 | {{privateCount}} 篇未公開心得"
+    },
+    "actions": {
+      "addRecord": "新增登頂紀錄",
+      "openWall": "瀏覽社團心得牆",
+      "expandFull": "展開全文",
+      "writeNow": "撰寫心得"
+    },
+    "detail": {
+      "headerTitle": "心得全文檢視",
+      "difficultyMetric": "路線難度",
+      "beautyMetric": "風景推薦",
+      "viewEventWall": "查看同隊心得牆",
+      "editRecord": "編輯此篇紀錄",
+      "photoGalleryTitle": "活動相簿"
     }
   },
   "adminEvents": {

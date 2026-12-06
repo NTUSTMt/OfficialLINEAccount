@@ -87,6 +87,76 @@
       "height": 2048,
       "htmlPath": ".stitch/designs/finance-report-refund-drawer.html",
       "screenshotPath": ".stitch/designs/finance-report-refund-drawer.png"
+    },
+    {
+      "id": "666e7898494043f1946f4ccd8f5252fb",
+      "name": "projects/11164622118806389721/screens/666e7898494043f1946f4ccd8f5252fb",
+      "title": "國立臺灣科技大學登山社 - 歷史紀錄 (LINE LIFF)",
+      "deviceType": "MOBILE",
+      "width": 780,
+      "height": 2078,
+      "htmlPath": ".stitch/designs/mobile/member-history.html",
+      "screenshotPath": ".stitch/designs/mobile/member-history.png"
+    },
+    {
+      "id": "cfdabb5497dd449d91f3f2c9394bd021",
+      "name": "projects/11164622118806389721/screens/cfdabb5497dd449d91f3f2c9394bd021",
+      "title": "國立臺灣科技大學登山社 - 心得與登頂 (LINE LIFF)",
+      "deviceType": "MOBILE",
+      "width": 780,
+      "height": 3228,
+      "htmlPath": ".stitch/designs/mobile/member-achievements.html",
+      "screenshotPath": ".stitch/designs/mobile/member-achievements.png"
+    },
+    {
+      "id": "1945f309ef804cf4b8fb3257fa9deca9",
+      "name": "projects/11164622118806389721/screens/1945f309ef804cf4b8fb3257fa9deca9",
+      "title": "國立臺灣科技大學登山社 - 歷史紀錄：活動報名 (LINE LIFF)",
+      "deviceType": "MOBILE",
+      "width": 780,
+      "height": 1836,
+      "htmlPath": ".stitch/designs/mobile/member-history-events.html",
+      "screenshotPath": ".stitch/designs/mobile/member-history-events.png"
+    },
+    {
+      "id": "79453437161b45839eb032739ba5beb8",
+      "name": "projects/11164622118806389721/screens/79453437161b45839eb032739ba5beb8",
+      "title": "國立臺灣科技大學登山社 - 匯款憑證預覽彈窗 (LINE LIFF)",
+      "deviceType": "MOBILE",
+      "width": 780,
+      "height": 1768,
+      "htmlPath": ".stitch/designs/mobile/member-history-receipt-modal.html",
+      "screenshotPath": ".stitch/designs/mobile/member-history-receipt-modal.png"
+    },
+    {
+      "id": "1140e3e5789b4903b4f0bca16b771b5e",
+      "name": "projects/11164622118806389721/screens/1140e3e5789b4903b4f0bca16b771b5e",
+      "title": "國立臺灣科技大學登山社 - 新增登頂紀錄彈窗 (LINE LIFF)",
+      "deviceType": "MOBILE",
+      "width": 780,
+      "height": 1768,
+      "htmlPath": ".stitch/designs/mobile/member-achievements-add-sheet.html",
+      "screenshotPath": ".stitch/designs/mobile/member-achievements-add-sheet.png"
+    },
+    {
+      "id": "c1fedf272ab74f25bb6658e6002a040f",
+      "name": "projects/11164622118806389721/screens/c1fedf272ab74f25bb6658e6002a040f",
+      "title": "國立臺灣科技大學登山社 - 社團心得牆彈窗 (LINE LIFF)",
+      "deviceType": "MOBILE",
+      "width": 780,
+      "height": 2260,
+      "htmlPath": ".stitch/designs/mobile/member-achievements-wall-modal.html",
+      "screenshotPath": ".stitch/designs/mobile/member-achievements-wall-modal.png"
+    },
+    {
+      "id": "028c686315884894821b9234ec693f79",
+      "name": "projects/11164622118806389721/screens/028c686315884894821b9234ec693f79",
+      "title": "國立臺灣科技大學登山社 - 心得全文檢視 (LINE LIFF)",
+      "deviceType": "MOBILE",
+      "width": 780,
+      "height": 2430,
+      "htmlPath": ".stitch/designs/mobile/member-achievements-expanded.html",
+      "screenshotPath": ".stitch/designs/mobile/member-achievements-expanded.png"
     }
   ]
 }

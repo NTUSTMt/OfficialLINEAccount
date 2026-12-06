@@ -2,6 +2,14 @@
 
 所有本專案的重要異動皆會記錄於本文件。
 
+## [0.1.353] - 2026-12-06
+
+### Changed
+- **社員手機版「歷史紀錄」與「心得與登頂」介面重設計合併 (`History.tsx`, `Achievements.tsx`, `ReflectionWallModal.tsx`, `mobileRedesign.css`, `supabaseClient.ts`)**：
+  - `History.tsx` 改為三欄個人總覽、三分段切換（繳費明細優先預設 / 活動報名 / 裝備租借）、異常原因提醒與支援點擊縮放的匯款憑證預覽彈窗。
+  - `Achievements.tsx` 與 `ReflectionWallModal.tsx` 改為精簡 16:9 卡片與三行心得摘要、上下排列山峰難易度評分、同行 `+` 相片上傳列，以及顯示「公開｜未公開心得」統計之精簡心得牆（搭配 `20261206_add_event_reflection_stats_rpc.sql`）。
+  - 同步補齊 `zh.json` / `en.json` 多語系鍵值，更新 `test/75_event_reflection_wall.test.mjs` 並新增 `test/113_mobile_history_achievements_redesign.test.mjs`。
+
 ## [0.1.352] - 2026-12-06
 
 ### 新增與修復：補齊全社金流狀態機連動、新增已作廢狀態並套用線上 Supabase Migration
