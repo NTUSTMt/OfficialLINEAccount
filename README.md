@@ -1,6 +1,6 @@
 # 國立臺灣科技大學登山社 - 社團官方數位系統 (NTUST Hiking Club Official System)
 
-[![Version](https://img.shields.io/badge/version-v0.1.349-emerald.svg)](package.json)
+[![Version](https://img.shields.io/badge/version-v0.1.351-emerald.svg)](package.json)
 [![React](https://img.shields.io/badge/React-19.2.7-blue.svg)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0.2-blue.svg)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-8.1.1-646CFF.svg)](https://vitejs.dev/)
@@ -13,7 +13,21 @@
 
 ---
 
-## 最新修正 (2026-11-30, v0.1.349)
+## 最新修正 (2026-12-06, v0.1.351)
+
+- **微調手機版「歷史紀錄 (History)」與「心得與登頂 (Achievements / ReflectionWallModal)」互動細節 (`History.tsx`, `Achievements.tsx`, `ReflectionWallModal.tsx`, `supabaseClient.ts`, `20261206_add_event_reflection_stats_rpc.sql`)**：
+  - **歷史紀錄 (`History.tsx`)**：將總覽卡片的金額與「N 筆繳費審核中」狀態互換位置，並將「繳費明細」移至三分段切換最左側作為預設開啟分頁。
+  - **心得與登頂 (`Achievements.tsx`)**：移除頂部全域雙按鈕工具列；已完成心得之活動卡片改為精簡展示三行本人心得（無展開/編輯按鈕），點擊卡片直接進入心得牆；Bottom Sheet 評分改為上下排列並將難易度星星改為山峰圖示；相片上傳區移除「既有照片：」字樣，並將 `+` 虛線方框與既有/新選照片同列顯示於最右側。
+  - **社團心得牆 (`ReflectionWallModal.tsx`, `supabaseClient.ts`)**：移除右上角關閉按鈕、篩選膠囊列與上方編輯按鈕；空狀態按鈕統一顯示「撰寫第一篇心得」；新增 `get_event_reflection_stats_rpc` 與 `fetchEventReflectionStats` 於頂部顯示「X 篇公開 | Y 篇未公開心得」。
+
+## 過往重大修正 (2026-12-06, v0.1.350)
+
+- **社員手機版「歷史紀錄 (History)」與「心得與登頂 (Achievements)」全面重設計 (`History.tsx`, `Achievements.tsx`, `ReflectionWallModal.tsx`, `mobileRedesign.css`)**：
+  - **歷史紀錄 M5 重構 (`History.tsx`)**：整合 `fetchPaymentHistoryFromSupabase` 與 `fetchDashboardFromSupabase`（純 Supabase 直通，無 GAS fallback），於頂部提供三欄總覽摘要卡（參與活動、裝備借用、已核銷繳費）與三分段主切換器（活動報名 / 裝備租借 / 繳費明細）；新增活動報名分頁快捷行動（「前往繳費」、「前往填寫登頂心得」、活動 LINE 群組連結）、異常狀態內嵌原因提示與重新申報入口，以及新版置中圓角匯款憑證預覽燈箱（支援點擊縮放與金額/末五碼/時間摘要）。
+  - **心得與登頂 M6 重構 (`Achievements.tsx`, `ReflectionWallModal.tsx`)**：改採森林綠輕量總覽卡與 16:9 登頂心得卡片流，新增工具列雙按鈕（「新增登頂紀錄」與「瀏覽社團心得牆」）、Bottom Sheet 新增/編輯登頂表單（支援活動選擇、即時字數統計、既有照片刪除與多圖上傳、公開切換）、獨立全文閱讀視圖（支援多圖輪播與 3 欄相簿縮圖），並將 `ReflectionWallModal` 改版為淺色卡片動態流與篩選膠囊（全部心得 / 附照片 / 最新發布）。
+  - **設計資產與測試同步**：相關 Stitch 手機版設計稿（7 組 HTML 與 PNG）存放於 `.stitch/designs/mobile/`，並更新 `test/75_event_reflection_wall.test.mjs` 與新增 `test/113_mobile_history_achievements_redesign.test.mjs`。
+
+## 過往重大修正 (2026-11-30, v0.1.349)
 
 - **修復幹部群組每兩天彙整通知未發送問題 (`20261019000000_create_admin_digest_queue.sql`, `notify-dispatcher`)**：
   - 將尚未套用的 `20261019000000_create_admin_digest_queue.sql` Migration 套用至線上 Supabase，建立 `public.admin_notification_digest_queue` 資料表、`invoke_admin_digest()` 函式與 `admin_digest_job` 排程（`0 13 */2 * *`，即台北時間每兩天 21:00），並將 `net.http_post` 的 `timeout_milliseconds` 提高至 `15000` 毫秒以防 Edge Function 冷啟動逾時。

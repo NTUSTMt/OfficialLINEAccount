@@ -1,12 +1,27 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, Award, Star, Edit3, Globe, Lock, ChevronRight } from 'lucide-react';
+import {
+  AlertCircle,
+  Award,
+  Star,
+  Mountain,
+  Edit3,
+  Globe,
+  Lock,
+  ChevronRight,
+  ChevronLeft,
+  ArrowLeft,
+  Plus,
+  MessageSquare,
+  X
+} from 'lucide-react';
 import { withAuthPayload } from '../utils/api';
 import { getDirectImageUrl, validateImageUploadFile } from '../utils/image';
 import { GAS_API_URL } from '../constants/api';
 import { fetchAchievementsFromSupabase, saveReflectionToSupabase, getLastSupabaseError } from '../utils/supabaseClient';
 import ReflectionWallModal from '../components/achievements/ReflectionWallModal';
 import '../App.css';
+import '../styles/mobileRedesign.css';
 
 interface Reflection {
   difficulty: number;
@@ -37,7 +52,7 @@ function Achievements({ userId }: { userId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<AchievementData | null>(null);
 
-  // Modal Form States
+  // Modal / Bottom Sheet / Full View States
   const [selectedActivity, setSelectedActivity] = useState<Activity | null>(null);
   const [difficulty, setDifficulty] = useState(5);
   const [beauty, setBeauty] = useState(5);
@@ -50,6 +65,7 @@ function Achievements({ userId }: { userId: string }) {
   const [isEditing, setIsEditing] = useState(false);
   const [isPublic, setIsPublic] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [carouselIdx, setCarouselIdx] = useState(0);
 
   // Reflection Wall Modal States
   const [wallOpen, setWallOpen] = useState(false);
@@ -62,7 +78,6 @@ function Achievements({ userId }: { userId: string }) {
     const fetchData = async () => {
       try {
         if (userId && userId !== 'TEST_USER_ID') {
-          // 優先嘗試從 Supabase 秒開活動成就 (< 50ms)
           try {
             const sbData = await fetchAchievementsFromSupabase(userId);
             if (!ignore) {
@@ -74,14 +89,14 @@ function Achievements({ userId }: { userId: string }) {
                 setError(`[Supabase 載入失敗]: ${sbErrorDetail}`);
               }
             }
-          } catch (sbErr: any) {
+          } catch (sbErr: unknown) {
             console.error('[Achievements] Supabase 讀取成就失敗:', sbErr);
             if (!ignore) {
-              setError(`[Supabase 讀取錯誤]: ${sbErr?.message || String(sbErr)}`);
+              const errMsg = sbErr instanceof Error ? sbErr.message : String(sbErr);
+              setError(`[Supabase 讀取錯誤]: ${errMsg}`);
             }
           }
         } else {
-          // 測試假資料
           if (!ignore) {
             setData({
               totalAttended: 3,
@@ -89,30 +104,31 @@ function Achievements({ userId }: { userId: string }) {
               activities: [
                 {
                   eventId: 'evt_001',
-                  title: '合歡群峰出隊 (交通與山難教育訓練)',
-                  date: '2026/05/01',
-                  img: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=400',
+                  title: '合歡山北峰 (高海拔稜線日出巡禮)',
+                  date: '2026/11/16',
+                  img: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=800',
                   hasReflected: true,
                   reflection: {
-                    difficulty: 2,
+                    difficulty: 4,
                     beauty: 5,
-                    content: '非常棒的入門路線！合歡主峰與東峰風景很漂亮，很適合帶新生。謝謝領隊貼心的照顧與入山宣導！',
-                    imageUrl: 'https://images.unsplash.com/photo-1551632811-561732d1e306?w=400'
+                    content: '清晨五點從登山口出發，沿途稜線視野極佳，隊友彼此照應順利完登。接近反射板路段風勢較強，建議務必準備防風保暖層與頭燈。\n\n下山途中領隊帶大家複習地圖判位與行進節奏控制，整體收穫非常豐富，也很感謝裝備組事前協助檢查帳篷與睡袋。',
+                    imageUrl: 'https://images.unsplash.com/photo-1551632811-561732d1e306?w=800\nhttps://images.unsplash.com/photo-1506744038136-46273834b3fb?w=800',
+                    isPublic: true
                   }
                 },
                 {
                   eventId: 'evt_002',
                   title: '玉山主峰線 (台灣第一高峰巡禮)',
                   date: '2026/06/15',
-                  img: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=400',
+                  img: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=800',
                   hasReflected: false,
                   reflection: null
                 },
                 {
                   eventId: 'evt_003',
-                  title: '初級攀岩訓練營 (人工攀登與基本確保)',
-                  date: '2026/07/02',
-                  img: 'https://images.unsplash.com/photo-1522163182402-834f871fd851?w=400',
+                  title: '加羅湖兩天一夜 (森林湖泊與重裝訓練)',
+                  date: '2026/05/02',
+                  img: 'https://images.unsplash.com/photo-1522163182402-834f871fd851?w=800',
                   hasReflected: false,
                   reflection: null
                 }
@@ -139,6 +155,11 @@ function Achievements({ userId }: { userId: string }) {
     };
   }, [userId, t, refreshKey]);
 
+  const pendingReflectionsCount = useMemo(() => {
+    if (!data) return 0;
+    return data.activities.filter((a) => !a.hasReflected).length;
+  }, [data]);
+
   const openWall = (activity: Activity) => {
     setWallEvent(activity);
     setWallOpen(true);
@@ -148,6 +169,7 @@ function Achievements({ userId }: { userId: string }) {
     setSelectedActivity(activity);
     setIsViewOnly(viewOnly && !directEdit);
     setIsEditing(directEdit);
+    setCarouselIdx(0);
     if ((viewOnly || directEdit) && activity.reflection) {
       setDifficulty(activity.reflection.difficulty);
       setBeauty(activity.reflection.beauty);
@@ -169,6 +191,13 @@ function Achievements({ userId }: { userId: string }) {
       setExistingPhotos([]);
       setPhotoFiles([]);
     }
+  };
+
+  const handleSelectActivityInSheet = (eventId: string) => {
+    if (!data) return;
+    const next = data.activities.find((a) => a.eventId === eventId);
+    if (!next) return;
+    openForm(next, false, Boolean(next.hasReflected));
   };
 
   const handleCancelEdit = () => {
@@ -281,6 +310,8 @@ function Achievements({ userId }: { userId: string }) {
 
   const closeForm = () => {
     setSelectedActivity(null);
+    setIsViewOnly(false);
+    setIsEditing(false);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -293,7 +324,6 @@ function Achievements({ userId }: { userId: string }) {
     try {
       let finalPhotoUrls = [...existingPhotos];
 
-      // 1. 若有新上傳的心得相片，呼叫輕量 Helper 上傳 Drive 取得連結 (單張發送防範大 Payload 逾時)
       if (photoFiles.length > 0) {
         try {
           for (const photoFile of photoFiles) {
@@ -331,7 +361,6 @@ function Achievements({ userId }: { userId: string }) {
         isPublic
       };
 
-      // ⚡ 2. 100% 直寫 Supabase 心得評分 (< 50ms)
       if (userId && userId !== 'TEST_USER_ID') {
         try {
           sbSuccess = await saveReflectionToSupabase(userId, detailsPayload);
@@ -343,18 +372,16 @@ function Achievements({ userId }: { userId: string }) {
           alert(isEditing ? (t('achievements.alert.updateSuccess') || '心得與評分已成功更新！') : t('achievements.alert.submitSuccess'));
           setIsEditing(false);
           closeForm();
-          setRefreshKey(k => k + 1); // 重新整理成就清單
-          setWallRefreshKey(k => k + 1); // 重新整理心得牆
+          setRefreshKey(k => k + 1);
+          setWallRefreshKey(k => k + 1);
         } else {
           const lastErr = getLastSupabaseError() || '儲存失敗，請稍後再試';
           alert(`[Supabase 儲存失敗]: ${lastErr}`);
         }
       } else {
-        // 假資料本地模擬提交
         alert(isEditing ? (t('achievements.alert.updateSuccessMock') || '心得與評分已成功更新！(本地模擬寫入成功)') : t('achievements.alert.submitSuccessMock'));
         setIsEditing(false);
         closeForm();
-        // 更新本地 state 模擬
         if (data) {
           const mockNewImgUrls = photoFiles.map(f => f.base64);
           const mockImgUrl = [...existingPhotos, ...mockNewImgUrls].join('\n');
@@ -384,6 +411,18 @@ function Achievements({ userId }: { userId: string }) {
     }
   };
 
+  // M6-3 展開全文視圖圖片集合
+  const detailPhotos = useMemo(() => {
+    if (!selectedActivity) return [];
+    const reflectionUrls = (imageUrl || '')
+      .split(/[\n,]/)
+      .map((u) => u.trim())
+      .filter(Boolean)
+      .map((u) => getDirectImageUrl(u, 2048) || u);
+    if (reflectionUrls.length > 0) return reflectionUrls;
+    return selectedActivity.img ? [selectedActivity.img] : [];
+  }, [selectedActivity, imageUrl]);
+
   if (loading) {
     return (
       <div className="loading-state" style={{ minHeight: '80vh', justifyContent: 'center' }}>
@@ -394,561 +433,737 @@ function Achievements({ userId }: { userId: string }) {
   }
 
   return (
-    <div className="app-container animate-fade-in" style={{ padding: '16px', maxWidth: '600px', margin: '0 auto' }}>
-
+    <div className="mr-page animate-fade-in">
       {error && (
-        <div style={{
-          backgroundColor: '#fee2e2',
-          border: '1px solid #fca5a5',
-          color: '#991b1b',
-          padding: '12px 16px',
-          borderRadius: '8px',
-          marginBottom: '16px',
-          fontSize: '12px',
-          fontFamily: 'monospace',
-          lineHeight: '1.5',
-          whiteSpace: 'pre-wrap',
-          wordBreak: 'break-all',
-          display: 'flex',
-          alignItems: 'flex-start',
-          gap: '8px'
-        }}>
-          <AlertCircle size={16} color="#ef4444" style={{ flexShrink: 0, marginTop: '2px' }} />
-          <span>{error}</span>
+        <div className="mr-error-banner" role="alert">
+          <AlertCircle size={18} color="#dc2626" style={{ flexShrink: 0, marginTop: '1px' }} />
+          <span style={{ fontFamily: 'monospace', whiteSpace: 'pre-wrap' }}>{error}</span>
         </div>
       )}
 
-      {/* 區塊一：成就統計看板 */}
-      <div style={{
-        background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)',
-        borderRadius: '16px',
-        padding: '20px',
-        color: 'white',
-        boxShadow: '0 10px 20px -5px rgba(59, 130, 246, 0.3)',
-        marginBottom: '24px',
-        textAlign: 'left',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        gap: '16px'
-      }}>
-        <div style={{ flex: '1 0 auto' }}>
-          <span style={{ fontSize: '11px', textTransform: 'uppercase', opacity: 0.8, letterSpacing: '1px', fontWeight: 'bold', whiteSpace: 'nowrap', display: 'block' }}>
-            {t('achievements.overview.badgeLabel')}
-          </span>
-          <div style={{ fontSize: '24px', fontWeight: '800', margin: '4px 0', whiteSpace: 'nowrap' }}>
-            {t('achievements.overview.title')}
+      {/* 區塊一：完登紀錄總覽卡片 (M6) */}
+      <section className="mr-overview-card">
+        <div className="mr-overview-header">
+          <div>
+            <span className="mr-overview-eyebrow">{t('achievements.overview.badgeLabel')}</span>
+            <h2 style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', margin: '8px 0 2px 0' }}>
+              {t('achievements.overview.title')}
+            </h2>
+            <p style={{ fontSize: '12px', color: '#64748b', margin: 0 }}>
+              {t('achievements.overview.subtitle')}
+            </p>
           </div>
-          <p style={{ margin: 0, fontSize: '13px', opacity: 0.9, whiteSpace: 'nowrap' }}>
-            {t('achievements.overview.subtitle')}
-          </p>
-        </div>
-        <div style={{ display: 'flex', gap: '12px', textAlign: 'center', marginLeft: 'auto' }}>
-          <div style={{ backgroundColor: 'rgba(255,255,255,0.15)', padding: '10px 12px', borderRadius: '12px', minWidth: '68px' }}>
-            <div style={{ fontSize: '20px', fontWeight: '800' }}>{data?.totalAttended || 0}</div>
-            <div style={{ fontSize: '10px', opacity: 0.8, whiteSpace: 'nowrap' }}>{t('achievements.overview.attendedLabel')}</div>
-          </div>
-          <div style={{ backgroundColor: 'rgba(255,255,255,0.15)', padding: '10px 12px', borderRadius: '12px', minWidth: '68px' }}>
-            <div style={{ fontSize: '20px', fontWeight: '800' }}>{data?.reflectionsCount || 0}</div>
-            <div style={{ fontSize: '10px', opacity: 0.8, whiteSpace: 'nowrap' }}>{t('achievements.overview.reflectionsLabel')}</div>
+          <div style={{ width: '44px', height: '44px', borderRadius: '12px', backgroundColor: '#ecfdf5', border: '1px solid #a7f3d0', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <Award size={22} color="#059669" />
           </div>
         </div>
-      </div>
 
-      {/* 區塊二：歷史活動相片牆 */}
-      <div style={{ textAlign: 'left', marginBottom: '8px' }}>
-        <h3 style={{ fontSize: '16px', color: '#1e293b', fontWeight: 'bold', margin: '0 0 12px 0' }}>{t('achievements.list.title')}</h3>
+        <div className="mr-overview-grid">
+          <div className="mr-overview-metric">
+            <div className="mr-overview-value">{data?.totalAttended || 0}</div>
+            <div className="mr-overview-label">{t('achievements.overview.attendedLabel')}</div>
+          </div>
+          <div className="mr-overview-metric">
+            <div className="mr-overview-value accent">{data?.reflectionsCount || 0}</div>
+            <div className="mr-overview-label">{t('achievements.overview.reflectionsLabel')}</div>
+          </div>
+          <div className="mr-overview-metric">
+            <div className="mr-overview-value">{pendingReflectionsCount}</div>
+            <div className="mr-overview-label">{t('achievements.overview.pendingLabel', '待撰寫')}</div>
+          </div>
+        </div>
+      </section>
+
+      {/* 區塊二：登頂心得圖文卡片流 (M6) */}
+      <div style={{ textAlign: 'left', marginBottom: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <h3 style={{ fontSize: '15px', color: '#0f172a', fontWeight: 700, margin: 0 }}>
+          {t('achievements.list.title')}
+        </h3>
       </div>
 
       {data?.activities.length === 0 ? (
-        <div className="empty-cart-state" style={{ padding: '60px 0', backgroundColor: 'white', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-          <div style={{ width: '64px', height: '64px', borderRadius: '50%', backgroundColor: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '12px' }}>
-            <Award size={36} color="#94a3b8" />
+        <div className="mr-card" style={{ padding: '48px 20px', textAlign: 'center' }}>
+          <div style={{ width: '60px', height: '60px', borderRadius: '50%', backgroundColor: '#f1f5f9', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', marginBottom: '12px' }}>
+            <Award size={32} color="#94a3b8" />
           </div>
-          <p style={{ fontSize: '14px', color: 'var(--text-muted)', marginTop: '4px' }}>{t('achievements.list.emptyTitle')}</p>
-          <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>{t('achievements.list.emptyText')}</p>
+          <p style={{ fontSize: '14px', fontWeight: 700, color: '#334155', margin: '0 0 6px 0' }}>{t('achievements.list.emptyTitle')}</p>
+          <p style={{ fontSize: '12px', color: '#64748b', margin: 0 }}>{t('achievements.list.emptyText')}</p>
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          {data?.activities.map((item) => (
-            <div
-              key={item.eventId}
-              onClick={() => openWall(item)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  openWall(item);
-                }
-              }}
-              style={{
-                backgroundColor: 'white',
-                borderRadius: '16px',
-                border: '1px solid #e2e8f0',
-                overflow: 'hidden',
-                boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)',
-                display: 'flex',
-                height: '110px',
-                textAlign: 'left',
-                cursor: 'pointer',
-                transition: 'transform 0.15s ease, box-shadow 0.15s ease'
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.transform = 'translateY(-2px)';
-                e.currentTarget.style.boxShadow = '0 8px 16px -2px rgba(0,0,0,0.08)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.transform = 'none';
-                e.currentTarget.style.boxShadow = '0 4px 6px -1px rgba(0,0,0,0.05)';
-              }}
-            >
-              <div style={{
-                width: '110px',
-                backgroundImage: `url(${item.img})`,
-                backgroundSize: 'cover',
-                backgroundPosition: 'center',
-                flexShrink: 0
-              }} />
+        <div className="mr-list-stack">
+          {data?.activities.map((item) => {
+            const coverUrl = item.reflection?.imageUrl
+              ? (getDirectImageUrl(item.reflection.imageUrl.split(/[\n,]/)[0].trim(), 800) || item.img)
+              : item.img;
 
-              <div style={{
-                flex: 1,
-                padding: '16px 18px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                minWidth: 0,
-                gap: '12px'
-              }}>
-                <div style={{ minWidth: 0 }}>
-                  <h4 style={{
-                    fontSize: '15px',
-                    fontWeight: 'bold',
-                    color: '#0f172a',
-                    margin: '0 0 6px 0',
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis'
-                  }}>
-                    {item.title}
-                  </h4>
-                  <span style={{ fontSize: '12px', color: '#94a3b8' }}>
-                    {t('achievements.list.dateLabel', { date: item.date })}
-                  </span>
+            return (
+              <div
+                key={item.eventId}
+                onClick={() => openWall(item)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    openWall(item);
+                  }
+                }}
+                className="mr-feed-card"
+              >
+                <div className="mr-feed-hero">
+                  <img
+                    src={coverUrl}
+                    alt={item.title}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                    loading="lazy"
+                  />
+                  <div
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      background: 'linear-gradient(to top, rgba(15, 23, 42, 0.45) 0%, rgba(15, 23, 42, 0) 55%)'
+                    }}
+                  />
+                  <div style={{ position: 'absolute', top: '12px', left: '12px', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                    <span
+                      style={{
+                        backgroundColor: 'rgba(255, 255, 255, 0.94)',
+                        color: '#0f172a',
+                        padding: '4px 10px',
+                        borderRadius: '9999px',
+                        fontSize: '11px',
+                        fontWeight: 700
+                      }}
+                    >
+                      {t('achievements.list.dateLabel', { date: item.date })}
+                    </span>
+                  </div>
+                  <div style={{ position: 'absolute', top: '12px', right: '12px' }}>
+                    <span className={item.hasReflected ? 'mr-badge mr-badge-emerald' : 'mr-badge mr-badge-amber'}>
+                      {item.hasReflected ? t('achievements.list.viewBtn') : t('achievements.list.writeBtn')}
+                    </span>
+                  </div>
                 </div>
 
-                <div style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#94a3b8',
-                  flexShrink: 0
-                }}>
-                  <ChevronRight size={18} />
+                <div style={{ padding: '16px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginBottom: '8px' }}>
+                    <h4 style={{ fontSize: '16px', fontWeight: 800, color: '#0f172a', margin: 0, lineHeight: 1.35 }}>
+                      {item.title}
+                    </h4>
+                    <ChevronRight size={18} color="#94a3b8" style={{ flexShrink: 0 }} />
+                  </div>
+
+                  {item.hasReflected && item.reflection ? (
+                    <>
+                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
+                        <span className="mr-badge mr-badge-category">
+                          <Mountain size={12} color="#d97706" />
+                          <span>{t('achievements.detail.difficultyMetric', '路線難度')} {item.reflection.difficulty}/5</span>
+                        </span>
+                        <span className="mr-badge mr-badge-emerald">
+                          <Star size={12} color="#059669" fill="#059669" />
+                          <span>{t('achievements.detail.beautyMetric', '風景推薦')} {item.reflection.beauty}/5</span>
+                        </span>
+                      </div>
+                      <p
+                        style={{
+                          fontSize: '13px',
+                          lineHeight: 1.65,
+                          color: '#475569',
+                          margin: 0,
+                          display: '-webkit-box',
+                          WebkitLineClamp: 3,
+                          WebkitBoxOrient: 'vertical',
+                          overflow: 'hidden'
+                        }}
+                      >
+                        {item.reflection.content}
+                      </p>
+                    </>
+                  ) : (
+                    <div
+                      style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '8px', borderTop: '1px solid #f1f5f9' }}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <button
+                        type="button"
+                        className="mr-btn-primary"
+                        style={{ width: '100%' }}
+                        onClick={() => openForm(item, false, false)}
+                      >
+                        <Edit3 size={15} />
+                        <span>{t('achievements.actions.writeNow', '撰寫心得')}</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
-      {/* 區塊三：心得填寫/查看 Modal */}
-      {selectedActivity && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: 'rgba(0,0,0,0.5)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 11000,
-          padding: '16px'
-        }}>
-          <div style={{
-            backgroundColor: 'white',
-            borderRadius: '16px',
-            width: '100%',
-            maxWidth: '480px',
-            maxHeight: '90vh',
-            overflowY: 'auto',
-            padding: '24px',
-            textAlign: 'left',
-            boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)',
-            position: 'relative'
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
-              <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '800', color: '#0f172a' }}>
-                {isEditing
-                  ? t('achievements.modal.editTitle')
-                  : isViewOnly
-                    ? t('achievements.modal.viewTitle')
-                    : t('achievements.modal.writeTitle')}
-              </h3>
-              {isViewOnly && !isEditing && (
-                <button
-                  type="button"
-                  onClick={() => setIsEditing(true)}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                    padding: '4px 10px',
-                    borderRadius: '6px',
-                    border: '1px solid #3b82f6',
-                    backgroundColor: '#eff6ff',
-                    color: '#2563eb',
-                    fontSize: '12px',
-                    fontWeight: '600',
-                    cursor: 'pointer'
-                  }}
-                >
-                  <Edit3 size={13} />
-                  <span>{t('achievements.modal.editBtn')}</span>
-                </button>
-              )}
-            </div>
-            <p style={{ margin: '0 0 16px 0', fontSize: '13px', color: '#64748b', fontWeight: '500' }}>
-              {selectedActivity.title}
-            </p>
+      {/* M6-3：心得卡片展開全文檢視 */}
+      {selectedActivity && isViewOnly && !isEditing && (
+        <div className="mr-detail-overlay">
+          <header
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '10px 14px',
+              backgroundColor: '#ffffff',
+              borderBottom: '1px solid #e2e8f0',
+              gap: '10px'
+            }}
+          >
+            <button
+              type="button"
+              className="mr-icon-btn-44"
+              onClick={closeForm}
+              aria-label={t('achievements.modal.closeBtn')}
+            >
+              <ArrowLeft size={19} />
+            </button>
+            <h2 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: '#0f172a', flex: 1, textAlign: 'center' }}>
+              {t('achievements.detail.headerTitle', '心得全文檢視')}
+            </h2>
+            <button
+              type="button"
+              onClick={() => setIsEditing(true)}
+              style={{
+                minHeight: '44px',
+                padding: '6px 12px',
+                borderRadius: '10px',
+                border: '1px solid #a7f3d0',
+                backgroundColor: '#ecfdf5',
+                color: '#059669',
+                fontSize: '13px',
+                fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                cursor: 'pointer'
+              }}
+            >
+              <Edit3 size={14} />
+              <span>{t('achievements.modal.editBtn')}</span>
+            </button>
+          </header>
 
-            <form onSubmit={handleSubmit}>
-
-              {/* 星等評分 */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '16px' }}>
-                <div>
-                  <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#334155', display: 'block', marginBottom: '4px' }}>
-                    {t('achievements.modal.difficultyLabel')}
-                  </label>
-                  <div style={{ display: 'flex', gap: '6px' }}>
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <button
-                        key={star}
-                        type="button"
-                        disabled={isViewOnly && !isEditing}
-                        onClick={() => setDifficulty(star)}
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          cursor: (isViewOnly && !isEditing) ? 'default' : 'pointer',
-                          padding: '2px',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center'
-                        }}
-                      >
-                        <Star size={20} fill={star <= difficulty ? '#fbbf24' : 'none'} color={star <= difficulty ? '#fbbf24' : '#cbd5e1'} />
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#334155', display: 'block', marginBottom: '4px' }}>
-                    {t('achievements.modal.beautyLabel')}
-                  </label>
-                  <div style={{ display: 'flex', gap: '6px' }}>
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <button
-                        key={star}
-                        type="button"
-                        disabled={isViewOnly && !isEditing}
-                        onClick={() => setBeauty(star)}
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          cursor: (isViewOnly && !isEditing) ? 'default' : 'pointer',
-                          padding: '2px',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center'
-                        }}
-                      >
-                        <Star size={20} fill={star <= beauty ? '#fbbf24' : 'none'} color={star <= beauty ? '#fbbf24' : '#cbd5e1'} />
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* 心得內容 */}
-              <div style={{ marginBottom: '16px' }}>
-                <label htmlFor="modalContent" style={{ fontSize: '13px', fontWeight: 'bold', color: '#334155', display: 'block', marginBottom: '6px' }}>
-                  {t('achievements.modal.contentLabel')}
-                </label>
-                <textarea
-                  id="modalContent"
-                  disabled={isViewOnly && !isEditing}
-                  value={content}
-                  onChange={(e) => setContent(e.target.value)}
-                  placeholder={t('achievements.modal.contentPlaceholder')}
-                  style={{
-                    width: '100%',
-                    height: '110px',
-                    borderRadius: '8px',
-                    border: '1px solid #cbd5e1',
-                    padding: '10px',
-                    fontSize: '13px',
-                    fontFamily: 'inherit',
-                    resize: 'none',
-                    outline: 'none',
-                    backgroundColor: (isViewOnly && !isEditing) ? '#f8fafc' : 'white'
-                  }}
-                  required
+          <div style={{ flex: 1, overflowY: 'auto', padding: '16px', display: 'flex', flexDirection: 'column', gap: '14px', maxWidth: '600px', width: '100%', margin: '0 auto', boxSizing: 'border-box' }}>
+            {/* 主視覺照片輪播 */}
+            {detailPhotos.length > 0 && (
+              <div style={{ position: 'relative', borderRadius: '16px', overflow: 'hidden', backgroundColor: '#0f172a', aspectRatio: '16 / 9' }}>
+                <img
+                  src={detailPhotos[carouselIdx] || detailPhotos[0]}
+                  alt={selectedActivity.title}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                 />
-              </div>
-
-              {/* 照片分享 (最多上傳5張) */}
-              <div style={{ marginBottom: '24px' }}>
-                <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#334155', display: 'block', marginBottom: '6px' }}>
-                  {t('achievements.modal.imageLabel') || '登頂照 / 團體合照 (選填，最多5張)'}
-                </label>
-                {(!isViewOnly || isEditing) ? (
+                {detailPhotos.length > 1 && (
                   <>
-                    {/* 既有照片 (可單張刪除) */}
-                    {existingPhotos.length > 0 && (
-                      <div style={{ marginBottom: '10px' }}>
-                        <p style={{ fontWeight: 'bold', fontSize: '12px', color: '#374151', margin: '0 0 6px 0' }}>
-                          {t('achievements.modal.existingPhotos') || '既有照片：'}
-                        </p>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(80px, 1fr))', gap: '8px' }}>
-                          {existingPhotos.map((url, idx) => (
-                            <div key={`existing-${idx}`} style={{ position: 'relative', height: '80px', borderRadius: '6px', overflow: 'hidden', border: '1px solid #e2e8f0' }}>
-                              <img
-                                src={getDirectImageUrl(url, 200) || url}
-                                alt="Existing photo"
-                                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                                onError={(e) => (e.currentTarget.style.display = 'none')}
-                              />
-                              <button
-                                type="button"
-                                title="刪除此照片"
-                                onClick={() => setExistingPhotos(prev => prev.filter((_, i) => i !== idx))}
-                                style={{
-                                  position: 'absolute',
-                                  top: '2px',
-                                  right: '2px',
-                                  width: '18px',
-                                  height: '18px',
-                                  borderRadius: '50%',
-                                  backgroundColor: 'rgba(239, 68, 68, 0.9)',
-                                  color: 'white',
-                                  border: 'none',
-                                  cursor: 'pointer',
-                                  fontSize: '11px',
-                                  lineHeight: '18px',
-                                  textAlign: 'center',
-                                  padding: 0,
-                                  fontWeight: 'bold'
-                                }}
-                              >
-                                &times;
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    <input
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      onChange={handleFileChange}
-                      disabled={existingPhotos.length + photoFiles.length >= 5}
+                    <button
+                      type="button"
+                      onClick={() => setCarouselIdx((prev) => (prev > 0 ? prev - 1 : detailPhotos.length - 1))}
                       style={{
-                        width: '100%',
-                        borderRadius: '8px',
-                        border: '1px solid #cbd5e1',
-                        padding: '8px 10px',
-                        fontSize: '13px',
-                        outline: 'none',
-                        backgroundColor: (existingPhotos.length + photoFiles.length >= 5) ? '#e2e8f0' : 'white'
+                        position: 'absolute',
+                        left: '10px',
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        width: '36px',
+                        height: '36px',
+                        borderRadius: '50%',
+                        border: 'none',
+                        backgroundColor: 'rgba(15, 23, 42, 0.55)',
+                        color: '#ffffff',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer'
                       }}
-                    />
-                    <p style={{ fontSize: '11px', color: '#6b7280', marginTop: '4px' }}>
-                      {t('register.step4.uploadTip') || '單檔最大 10MB。自動壓縮且轉換為 .jpg'}
-                      {` (已保留 ${existingPhotos.length} 張，還可上傳 ${Math.max(0, 5 - existingPhotos.length - photoFiles.length)} 張)`}
-                    </p>
-                    {photoFiles.length > 0 && (
-                      <div className="selected-files-list" style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                        <p style={{ fontWeight: 'bold', fontSize: '12px', color: '#374151' }}>
-                          {t('register.step4.selectedFiles', { count: photoFiles.length }) || `新選取 ${photoFiles.length} 張圖片：`}
-                        </p>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(80px, 1fr))', gap: '8px' }}>
-                          {photoFiles.map((file, idx) => (
-                            <div key={idx} style={{ position: 'relative', height: '80px', borderRadius: '6px', overflow: 'hidden', border: '1px solid #e2e8f0' }}>
-                              <img
-                                src={file.base64}
-                                alt="Preview"
-                                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                              />
-                              <button
-                                type="button"
-                                onClick={() => setPhotoFiles(prev => prev.filter((_, i) => i !== idx))}
-                                style={{
-                                  position: 'absolute',
-                                  top: '2px',
-                                  right: '2px',
-                                  width: '18px',
-                                  height: '18px',
-                                  borderRadius: '50%',
-                                  backgroundColor: 'rgba(239, 68, 68, 0.9)',
-                                  color: 'white',
-                                  border: 'none',
-                                  cursor: 'pointer',
-                                  fontSize: '10px',
-                                  lineHeight: '18px',
-                                  textAlign: 'center',
-                                  padding: 0,
-                                  fontWeight: 'bold'
-                                }}
-                              >
-                                &times;
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  imageUrl && (
-                    <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                      {imageUrl.split(/[\n,]/).map((url) => url.trim()).filter(Boolean).map((url, idx) => (
-                        <div key={idx} style={{ borderRadius: '8px', overflow: 'hidden', height: '220px', border: '1px solid #e2e8f0' }}>
-                          <img
-                            src={getDirectImageUrl(url, 2048) || url}
-                            alt={`Reflection photo ${idx + 1}`}
-                            loading="lazy"
-                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                            onError={(e) => (e.currentTarget.style.display = 'none')}
-                          />
-                        </div>
-                      ))}
+                    >
+                      <ChevronLeft size={18} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCarouselIdx((prev) => (prev < detailPhotos.length - 1 ? prev + 1 : 0))}
+                      style={{
+                        position: 'absolute',
+                        right: '10px',
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        width: '36px',
+                        height: '36px',
+                        borderRadius: '50%',
+                        border: 'none',
+                        backgroundColor: 'rgba(15, 23, 42, 0.55)',
+                        color: '#ffffff',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <ChevronRight size={18} />
+                    </button>
+                    <div
+                      style={{
+                        position: 'absolute',
+                        bottom: '10px',
+                        right: '10px',
+                        backgroundColor: 'rgba(15, 23, 42, 0.7)',
+                        color: '#ffffff',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        padding: '3px 10px',
+                        borderRadius: '9999px'
+                      }}
+                    >
+                      {carouselIdx + 1} / {detailPhotos.length}
                     </div>
-                  )
+                  </>
                 )}
               </div>
+            )}
 
-              {/* 公開 / 僅自己可見切換開關 */}
-              <div style={{
-                marginBottom: '20px',
-                padding: '12px 14px',
-                backgroundColor: isPublic ? '#f0fdf4' : '#f8fafc',
-                borderRadius: '12px',
-                border: `1px solid ${isPublic ? '#bbf7d0' : '#e2e8f0'}`,
-                transition: 'all 0.2s ease'
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <div style={{
-                      width: '32px',
-                      height: '32px',
-                      borderRadius: '50%',
-                      backgroundColor: isPublic ? '#dcfce7' : '#e2e8f0',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0
-                    }}>
-                      {isPublic ? <Globe size={18} color="#16a34a" /> : <Lock size={18} color="#64748b" />}
+            {/* 標題與數據摘要卡 */}
+            <div className="mr-card" style={{ padding: '16px', textAlign: 'left' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '8px', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>
+                  {t('achievements.list.dateLabel', { date: selectedActivity.date })}
+                </span>
+                <span className={isPublic ? 'mr-badge mr-badge-emerald' : 'mr-badge mr-badge-category'}>
+                  {isPublic ? t('achievements.modal.publicBadge') : t('achievements.modal.privateBadge')}
+                </span>
+              </div>
+              <h3 style={{ margin: '0 0 12px 0', fontSize: '18px', fontWeight: 800, color: '#0f172a', lineHeight: 1.4 }}>
+                {selectedActivity.title}
+              </h3>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <span className="mr-badge mr-badge-category">
+                  {t('achievements.detail.difficultyMetric', '路線難度')} {difficulty} / 5
+                </span>
+                <span className="mr-badge mr-badge-emerald">
+                  {t('achievements.detail.beautyMetric', '風景推薦')} {beauty} / 5
+                </span>
+              </div>
+            </div>
+
+            {/* 完整心得正文卡片 */}
+            <div className="mr-card" style={{ padding: '18px', textAlign: 'left' }}>
+              <p style={{ margin: 0, fontSize: '14px', lineHeight: 1.8, color: '#1e293b', whiteSpace: 'pre-wrap' }}>
+                {content}
+              </p>
+            </div>
+
+            {/* 3 欄相片縮圖格 */}
+            {detailPhotos.length > 1 && (
+              <div className="mr-card" style={{ padding: '14px', textAlign: 'left' }}>
+                <div style={{ fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '10px' }}>
+                  {t('achievements.detail.photoGalleryTitle', '活動相簿')}
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
+                  {detailPhotos.map((photoUrl, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setCarouselIdx(idx)}
+                      style={{
+                        padding: 0,
+                        border: idx === carouselIdx ? '2px solid #059669' : '1px solid #e2e8f0',
+                        borderRadius: '10px',
+                        overflow: 'hidden',
+                        aspectRatio: '1 / 1',
+                        cursor: 'pointer',
+                        backgroundColor: '#f1f5f9'
+                      }}
+                    >
+                      <img src={photoUrl} alt={`Photo ${idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <footer className="mr-sticky-footer-bar">
+            <button
+              type="button"
+              className="mr-btn-secondary"
+              style={{ flex: 1 }}
+              onClick={() => {
+                const act = selectedActivity;
+                closeForm();
+                openWall(act);
+              }}
+            >
+              <MessageSquare size={15} />
+              <span>{t('achievements.detail.viewEventWall', '查看同隊心得牆')}</span>
+            </button>
+            <button
+              type="button"
+              className="mr-btn-primary"
+              style={{ flex: 1 }}
+              onClick={() => setIsEditing(true)}
+            >
+              <Edit3 size={15} />
+              <span>{t('achievements.detail.editRecord', '編輯此篇紀錄')}</span>
+            </button>
+          </footer>
+        </div>
+      )}
+
+      {/* M6-1：新增 / 編輯登頂紀錄 Bottom Sheet */}
+      {selectedActivity && (!isViewOnly || isEditing) && (
+        <div className="mr-sheet-backdrop" style={{ zIndex: 11000 }} onClick={closeForm}>
+          <div className="mr-sheet-panel" onClick={(e) => e.stopPropagation()}>
+            <div className="mr-sheet-handle" />
+
+            <div style={{ padding: '10px 20px 14px 20px', borderBottom: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+              <div style={{ minWidth: 0, textAlign: 'left' }}>
+                <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#0f172a' }}>
+                  {isEditing ? t('achievements.modal.editTitle') : t('achievements.modal.writeTitle')}
+                </h3>
+                <p style={{ margin: '3px 0 0 0', fontSize: '12px', color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {selectedActivity.title}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="mr-icon-btn-44"
+                onClick={closeForm}
+                aria-label={t('achievements.modal.closeBtn')}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+              <div style={{ flex: 1, overflowY: 'auto', padding: '18px 20px', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                {/* 活動切換選單 (新增模式且多於 1 筆活動時提供選擇) */}
+                {!isEditing && data && data.activities.length > 1 && (
+                  <div>
+                    <label htmlFor="selectActivitySheet" style={{ fontSize: '13px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '6px' }}>
+                      {t('achievements.modal.selectActivityLabel', '選擇活動或路線')}
+                    </label>
+                    <select
+                      id="selectActivitySheet"
+                      value={selectedActivity.eventId}
+                      onChange={(e) => handleSelectActivityInSheet(e.target.value)}
+                      style={{
+                        width: '100%',
+                        minHeight: '44px',
+                        borderRadius: '10px',
+                        border: '1px solid #cbd5e1',
+                        padding: '8px 12px',
+                        fontSize: '13px',
+                        color: '#0f172a',
+                        backgroundColor: '#ffffff'
+                      }}
+                    >
+                      {data.activities.map((act) => (
+                        <option key={act.eventId} value={act.eventId}>
+                          {act.title} ({act.date})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                {/* 難易度與推薦度評分 (上下樣式，難易度以山圖示呈現) */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '12px 14px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                      <label style={{ fontSize: '13px', fontWeight: 700, color: '#334155' }}>
+                        {t('achievements.modal.difficultyLabel')}
+                      </label>
+                      <span style={{ fontSize: '13px', fontWeight: 800, color: '#d97706' }}>{difficulty}/5</span>
                     </div>
-                    <div>
-                      <div style={{ fontSize: '13px', fontWeight: 'bold', color: isPublic ? '#166534' : '#334155' }}>
-                        {t('achievements.modal.isPublicLabel')}
-                      </div>
-                      <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px', lineHeight: 1.3 }}>
-                        {t('achievements.modal.isPublicDesc')}
-                      </div>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      {[1, 2, 3, 4, 5].map((level) => (
+                        <button
+                          key={level}
+                          type="button"
+                          onClick={() => setDifficulty(level)}
+                          style={{
+                            background: 'none',
+                            border: 'none',
+                            cursor: 'pointer',
+                            padding: '4px',
+                            minWidth: '36px',
+                            minHeight: '36px',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center'
+                          }}
+                        >
+                          <Mountain size={22} fill={level <= difficulty ? '#f59e0b' : 'none'} color={level <= difficulty ? '#d97706' : '#cbd5e1'} />
+                        </button>
+                      ))}
                     </div>
                   </div>
 
-                  {(!isViewOnly || isEditing) ? (
+                  <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '12px 14px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                      <label style={{ fontSize: '13px', fontWeight: 700, color: '#334155' }}>
+                        {t('achievements.modal.beautyLabel')}
+                      </label>
+                      <span style={{ fontSize: '13px', fontWeight: 800, color: '#059669' }}>{beauty}/5</span>
+                    </div>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <button
+                          key={star}
+                          type="button"
+                          onClick={() => setBeauty(star)}
+                          style={{
+                            background: 'none',
+                            border: 'none',
+                            cursor: 'pointer',
+                            padding: '4px',
+                            minWidth: '36px',
+                            minHeight: '36px',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center'
+                          }}
+                        >
+                          <Star size={22} fill={star <= beauty ? '#059669' : 'none'} color={star <= beauty ? '#059669' : '#cbd5e1'} />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* 心得內容輸入 */}
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                    <label htmlFor="modalContent" style={{ fontSize: '13px', fontWeight: 700, color: '#334155' }}>
+                      {t('achievements.modal.contentLabel')}
+                    </label>
+                    <span style={{ fontSize: '11px', color: '#64748b' }}>
+                      {t('achievements.modal.charCount', { count: content.length })}
+                    </span>
+                  </div>
+                  <textarea
+                    id="modalContent"
+                    value={content}
+                    onChange={(e) => setContent(e.target.value)}
+                    placeholder={t('achievements.modal.contentPlaceholder')}
+                    style={{
+                      width: '100%',
+                      height: '120px',
+                      borderRadius: '12px',
+                      border: '1px solid #cbd5e1',
+                      padding: '12px',
+                      fontSize: '13px',
+                      fontFamily: 'inherit',
+                      resize: 'vertical',
+                      outline: 'none',
+                      backgroundColor: '#ffffff',
+                      boxSizing: 'border-box',
+                      lineHeight: 1.6
+                    }}
+                    required
+                  />
+                </div>
+
+                {/* 照片分享 (最多 5 張：縮圖與加號方框同列呈現) */}
+                <div>
+                  <label style={{ fontSize: '13px', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '8px' }}>
+                    {t('achievements.modal.imageLabel') || '登頂照 / 團體合照 (選填，最多 5 張)'}
+                  </label>
+
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+                    {existingPhotos.map((url, idx) => (
+                      <div key={`existing-${idx}`} style={{ position: 'relative', width: '76px', height: '76px', borderRadius: '10px', overflow: 'hidden', border: '1px solid #e2e8f0', flexShrink: 0 }}>
+                        <img
+                          src={getDirectImageUrl(url, 200) || url}
+                          alt="Existing photo"
+                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                          onError={(e) => (e.currentTarget.style.display = 'none')}
+                        />
+                        <button
+                          type="button"
+                          title="刪除此照片"
+                          onClick={() => setExistingPhotos(prev => prev.filter((_, i) => i !== idx))}
+                          style={{
+                            position: 'absolute',
+                            top: '4px',
+                            right: '4px',
+                            width: '22px',
+                            height: '22px',
+                            borderRadius: '50%',
+                            backgroundColor: 'rgba(220, 38, 38, 0.92)',
+                            color: 'white',
+                            border: 'none',
+                            cursor: 'pointer',
+                            fontSize: '12px',
+                            lineHeight: '22px',
+                            textAlign: 'center',
+                            padding: 0,
+                            fontWeight: 'bold'
+                          }}
+                        >
+                          &times;
+                        </button>
+                      </div>
+                    ))}
+
+                    {photoFiles.map((file, idx) => (
+                      <div key={`new-${idx}`} style={{ position: 'relative', width: '76px', height: '76px', borderRadius: '10px', overflow: 'hidden', border: '1px solid #e2e8f0', flexShrink: 0 }}>
+                        <img
+                          src={file.base64}
+                          alt="Preview"
+                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        />
+                        <button
+                          type="button"
+                          title="刪除此照片"
+                          onClick={() => setPhotoFiles(prev => prev.filter((_, i) => i !== idx))}
+                          style={{
+                            position: 'absolute',
+                            top: '4px',
+                            right: '4px',
+                            width: '22px',
+                            height: '22px',
+                            borderRadius: '50%',
+                            backgroundColor: 'rgba(220, 38, 38, 0.92)',
+                            color: 'white',
+                            border: 'none',
+                            cursor: 'pointer',
+                            fontSize: '12px',
+                            lineHeight: '22px',
+                            textAlign: 'center',
+                            padding: 0,
+                            fontWeight: 'bold'
+                          }}
+                        >
+                          &times;
+                        </button>
+                      </div>
+                    ))}
+
+                    {existingPhotos.length + photoFiles.length < 5 && (
+                      <label
+                        title={t('register.step4.uploadTip') || '新增照片'}
+                        style={{
+                          width: '76px',
+                          height: '76px',
+                          borderRadius: '10px',
+                          border: '1.5px dashed #cbd5e1',
+                          backgroundColor: '#f8fafc',
+                          color: '#64748b',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          cursor: 'pointer',
+                          flexShrink: 0
+                        }}
+                      >
+                        <Plus size={22} color="#64748b" />
+                        <input
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          onChange={handleFileChange}
+                          style={{ display: 'none' }}
+                        />
+                      </label>
+                    )}
+                  </div>
+
+                  <p style={{ fontSize: '11px', color: '#64748b', marginTop: '6px', marginBottom: 0 }}>
+                    {`已保留 ${existingPhotos.length + photoFiles.length} 張，還可上傳 ${Math.max(0, 5 - existingPhotos.length - photoFiles.length)} 張`}
+                  </p>
+                </div>
+
+                {/* 公開 / 僅自己可見切換開關 */}
+                <div
+                  style={{
+                    padding: '12px 14px',
+                    backgroundColor: isPublic ? '#ecfdf5' : '#f8fafc',
+                    borderRadius: '12px',
+                    border: `1px solid ${isPublic ? '#a7f3d0' : '#e2e8f0'}`,
+                    transition: 'all 0.2s ease'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <div
+                        style={{
+                          width: '34px',
+                          height: '34px',
+                          borderRadius: '50%',
+                          backgroundColor: isPublic ? '#d1fae5' : '#e2e8f0',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0
+                        }}
+                      >
+                        {isPublic ? <Globe size={17} color="#059669" /> : <Lock size={17} color="#64748b" />}
+                      </div>
+                      <div>
+                        <div style={{ fontSize: '13px', fontWeight: 700, color: isPublic ? '#065f46' : '#334155' }}>
+                          {t('achievements.modal.isPublicLabel')}
+                        </div>
+                        <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px', lineHeight: 1.35 }}>
+                          {t('achievements.modal.isPublicDesc')}
+                        </div>
+                      </div>
+                    </div>
+
                     <button
                       type="button"
                       role="switch"
                       aria-checked={isPublic}
                       onClick={() => setIsPublic(!isPublic)}
                       style={{
-                        width: '46px',
-                        height: '26px',
-                        borderRadius: '13px',
-                        backgroundColor: isPublic ? '#16a34a' : '#cbd5e1',
+                        width: '48px',
+                        height: '28px',
+                        borderRadius: '14px',
+                        backgroundColor: isPublic ? '#059669' : '#cbd5e1',
                         border: 'none',
                         cursor: 'pointer',
                         position: 'relative',
                         transition: 'background-color 0.2s ease',
                         flexShrink: 0,
-                        padding: '2px'
+                        padding: '3px'
                       }}
                     >
-                      <div style={{
-                        width: '22px',
-                        height: '22px',
-                        borderRadius: '50%',
-                        backgroundColor: 'white',
-                        boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
-                        transform: isPublic ? 'translateX(20px)' : 'translateX(0px)',
-                        transition: 'transform 0.2s ease'
-                      }} />
+                      <div
+                        style={{
+                          width: '22px',
+                          height: '22px',
+                          borderRadius: '50%',
+                          backgroundColor: 'white',
+                          boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
+                          transform: isPublic ? 'translateX(20px)' : 'translateX(0px)',
+                          transition: 'transform 0.2s ease'
+                        }}
+                      />
                     </button>
-                  ) : (
-                    <span style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      padding: '4px 10px',
-                      borderRadius: '6px',
-                      fontSize: '11px',
-                      fontWeight: 'bold',
-                      backgroundColor: isPublic ? '#dcfce7' : '#f1f5f9',
-                      color: isPublic ? '#15803d' : '#64748b',
-                      flexShrink: 0
-                    }}>
-                      {isPublic ? t('achievements.modal.publicBadge') : t('achievements.modal.privateBadge')}
-                    </span>
-                  )}
+                  </div>
                 </div>
               </div>
 
-              {/* 按鈕組 */}
-              <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+              <div className="mr-sheet-footer">
                 {isEditing ? (
                   <>
                     <button
                       type="button"
                       onClick={handleCancelEdit}
-                      style={{
-                        padding: '8px 16px',
-                        borderRadius: '8px',
-                        border: '1px solid #cbd5e1',
-                        backgroundColor: 'white',
-                        color: '#475569',
-                        fontSize: '13px',
-                        fontWeight: 'bold',
-                        cursor: 'pointer'
-                      }}
+                      className="mr-btn-secondary"
+                      style={{ flex: 1 }}
                     >
                       {t('achievements.modal.cancelEditBtn')}
                     </button>
                     <button
                       type="submit"
                       disabled={submitting}
-                      style={{
-                        padding: '8px 20px',
-                        borderRadius: '8px',
-                        border: 'none',
-                        backgroundColor: '#3b82f6',
-                        color: 'white',
-                        fontSize: '13px',
-                        fontWeight: 'bold',
-                        cursor: 'pointer',
-                        boxShadow: '0 2px 4px rgba(59, 130, 246, 0.2)'
-                      }}
+                      className="mr-btn-primary"
+                      style={{ flex: 2 }}
                     >
                       {submitting ? t('achievements.modal.submittingBtn') : t('achievements.modal.saveEditBtn')}
                     </button>
@@ -958,49 +1173,28 @@ function Achievements({ userId }: { userId: string }) {
                     <button
                       type="button"
                       onClick={closeForm}
-                      style={{
-                        padding: '8px 16px',
-                        borderRadius: '8px',
-                        border: '1px solid #cbd5e1',
-                        backgroundColor: 'white',
-                        color: '#475569',
-                        fontSize: '13px',
-                        fontWeight: 'bold',
-                        cursor: 'pointer'
-                      }}
+                      className="mr-btn-secondary"
+                      style={{ flex: 1 }}
                     >
-                      {isViewOnly ? t('achievements.modal.closeBtn') : t('achievements.modal.cancelBtn')}
+                      {t('achievements.modal.cancelBtn')}
                     </button>
-                    {!isViewOnly && (
-                      <button
-                        type="submit"
-                        disabled={submitting}
-                        style={{
-                          padding: '8px 20px',
-                          borderRadius: '8px',
-                          border: 'none',
-                          backgroundColor: '#3b82f6',
-                          color: 'white',
-                          fontSize: '13px',
-                          fontWeight: 'bold',
-                          cursor: 'pointer',
-                          boxShadow: '0 2px 4px rgba(59, 130, 246, 0.2)'
-                        }}
-                      >
-                        {submitting ? t('achievements.modal.submittingBtn') : t('achievements.modal.submitBtn')}
-                      </button>
-                    )}
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="mr-btn-primary"
+                      style={{ flex: 2 }}
+                    >
+                      {submitting ? t('achievements.modal.submittingBtn') : t('achievements.modal.submitBtn')}
+                    </button>
                   </>
                 )}
               </div>
-
             </form>
           </div>
         </div>
       )}
 
-      {/* 區塊四：全螢幕拍立得心得牆 Modal */}
-      {/* 區塊四：全螢幕拍立得心得牆 Modal */}
+      {/* M6-2：社團心得牆 Modal */}
       {wallOpen && wallEvent && (
         <ReflectionWallModal
           eventId={wallEvent.eventId}
@@ -1020,7 +1214,6 @@ function Achievements({ userId }: { userId: string }) {
           refreshTrigger={wallRefreshKey}
         />
       )}
-
     </div>
   );
 }

@@ -491,7 +491,10 @@
       "totalExpense": "Total Expense",
       "accumulatedLabel": "Accumulated Expenses",
       "pendingCount": "{{count}} payments checking",
-      "cleared": "All dues cleared"
+      "cleared": "All dues cleared",
+      "eventsCountLabel": "Events",
+      "equipmentsCountLabel": "Gear Loans",
+      "confirmedPaymentsLabel": "Confirmed"
     },
     "tab": {
       "all": "All",
@@ -513,6 +516,40 @@
       "none": "None",
       "descLabel": "Description: ",
       "descText": "Status will automatically be updated to 'Confirmed' after officers verify the transaction. If you have any questions, please contact officers in this LINE account."
+    },
+    "sectionTab": {
+      "events": "Events",
+      "equipment": "Gear",
+      "payments": "Payments"
+    },
+    "events": {
+      "empty": "No event signup records yet.",
+      "roleLabel": "Review Status",
+      "payStatusLabel": "Payment",
+      "codeLabel": "Signup Code",
+      "goPay": "Go to Payment",
+      "goReflect": "Write Reflection",
+      "openLineGroup": "Open Event LINE Group"
+    },
+    "equipment": {
+      "empty": "No equipment rental records yet.",
+      "pickupLabel": "Pickup",
+      "returnLabel": "Return",
+      "orderIdLabel": "Order ID"
+    },
+    "receiptModal": {
+      "title": "Transfer Receipt Preview",
+      "amountLabel": "Amount",
+      "last5Label": "Last 5 Digits",
+      "statusLabel": "Status",
+      "timeLabel": "Submitted",
+      "downloadOriginal": "Open Original",
+      "close": "Close",
+      "zoomIn": "Tap image to zoom in",
+      "zoomReset": "Tap to reset zoom",
+      "viewProofBtn": "View Receipt",
+      "reReportBtn": "Resubmit",
+      "exceptionTitle": "Issue Details"
     }
   },
   "achievements": {
@@ -534,7 +571,8 @@
       "title": "My Achievements",
       "subtitle": "Step by step, record the memories of every trip!",
       "attendedLabel": "Attended",
-      "reflectionsLabel": "Reflections"
+      "reflectionsLabel": "Reflections",
+      "pendingLabel": "Pending"
     },
     "list": {
       "title": "Attended Events List",
@@ -551,7 +589,7 @@
       "editBtn": "Edit Reflection",
       "cancelEditBtn": "Cancel Edit",
       "saveEditBtn": "Save Changes",
-      "difficultyLabel": "Difficulty (1~5 Stars)",
+      "difficultyLabel": "Difficulty (1~5)",
       "beautyLabel": "Scenic Recommendation (1~5 Stars)",
       "contentLabel": "Reflection Share (Min 10 characters)",
       "contentPlaceholder": "Share your gains, interesting stories on the mountain, or special thanks to officers/guides! Happy climbing!",
@@ -565,7 +603,9 @@
       "closeBtn": "Close",
       "cancelBtn": "Cancel",
       "submittingBtn": "Submitting...",
-      "submitBtn": "Submit"
+      "submitBtn": "Submit",
+      "selectActivityLabel": "Select Event / Route",
+      "charCount": "{{count}} chars"
     },
     "wall": {
       "title": "Trip Reflection Wall",
@@ -577,7 +617,28 @@
       "flipHint": "Tap card to flip and read, tap photos for high-res lightbox",
       "anonymousAuthor": "Teammate",
       "itemsCount": "{{count}} Shared Reflections",
-      "close": "Back to Footprint"
+      "close": "Back to Footprint",
+      "filterAll": "All",
+      "filterPhotos": "With Photos",
+      "filterLatest": "Latest",
+      "myReflectionBadge": "My Post",
+      "memoriesCount": "reflections",
+      "writeFirst": "Write the First Reflection",
+      "statsSummary": "{{publicCount}} Public | {{privateCount}} Private"
+    },
+    "actions": {
+      "addRecord": "Add Record",
+      "openWall": "Reflection Wall",
+      "expandFull": "Read Full",
+      "writeNow": "Write"
+    },
+    "detail": {
+      "headerTitle": "Full Reflection",
+      "difficultyMetric": "Difficulty",
+      "beautyMetric": "Scenery",
+      "viewEventWall": "Event Wall",
+      "editRecord": "Edit Record",
+      "photoGalleryTitle": "Trip Photos"
     }
   },
   "adminEvents": {

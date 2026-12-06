@@ -2,6 +2,23 @@
 
 所有本專案的重要異動皆會記錄於本文件。
 
+## [0.1.351] - 2026-12-06
+
+### Changed
+- **手機版歷史紀錄與心得牆介面細部調整 (`History.tsx`, `Achievements.tsx`, `ReflectionWallModal.tsx`, `supabaseClient.ts`)**：
+  - `History.tsx`：總覽卡金額與待審核筆數對調位置，並將「繳費明細」移至最左欄預設開啟。
+  - `Achievements.tsx`：移除全域雙按鈕與已完成卡片底部按鈕（改顯示三行心得並保留點擊進入心得牆）；評分改為上下排版且難易度採用山峰圖示；相片縮圖與單一 `+` 虛線框同列對齊並移除「既有照片：」文字。
+  - `ReflectionWallModal.tsx`：移除右上角關閉按鈕、篩選列與上方編輯按鈕，空狀態 CTA 改為「撰寫第一篇心得」，頂部統計改顯示「公開／未公開篇數」（搭配 `20261206_add_event_reflection_stats_rpc.sql`）。
+
+## [0.1.350] - 2026-12-06
+
+### Changed
+- **社員手機版「歷史紀錄」與「心得與登頂」介面重設計 (`History.tsx`, `Achievements.tsx`, `ReflectionWallModal.tsx`, `mobileRedesign.css`)**：
+  - 依 Stitch M5（含活動報名分頁與匯款憑證預覽彈窗）與 M6（含新增登頂 Bottom Sheet、社團心得牆 Modal 與心得全文檢視）設計稿實作原生 LINE 輕量卡片體驗。
+  - `History.tsx` 改為三欄個人總覽、三分段切換（活動報名 / 裝備租借 / 繳費明細）、異常原因提醒與重新申報入口，以及支援點擊縮放的匯款憑證預覽彈窗。
+  - `Achievements.tsx` 與 `ReflectionWallModal.tsx` 新增工具列雙操作鍵、Bottom Sheet 表單、16:9 照片輪播全文檢視與淺色卡片篩選心得牆，全面遵守零 Emoji 與 44px 觸控熱區規範。
+  - 同步補齊 `zh.json` / `en.json` 多語系鍵值，更新 `test/75_event_reflection_wall.test.mjs` 並新增 `test/113_mobile_history_achievements_redesign.test.mjs`。
+
 ## [0.1.335] - 2026-11-10
 
 ### 修復：人員導入彈窗右上角關閉按鈕無底色與無陰影規範

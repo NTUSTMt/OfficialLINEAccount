@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
+<title>歷史紀錄 - 國立臺灣科技大學登山社</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary": "#ffffff",
+            "on-primary": "#ffffff",
+            "on-tertiary-fixed-variant": "#7f2928",
+            "on-surface": "#0f172a",
+            "tertiary": "#9b3e3b",
+            "secondary": "#0051d5",
+            "primary-fixed": "#85f8c4",
+            "secondary-container": "#316bf3",
+            "primary-container": "#00855d",
+            "outline": "#6d7a72",
+            "on-secondary-fixed": "#00174b",
+            "tertiary-container": "#ba5551",
+            "border-light": "#cbd5e1",
+            "error": "#ba1a1a",
+            "surface-tint": "#006c4a",
+            "surface-container-high": "#e4eae4",
+            "secondary-fixed": "#dbe1ff",
+            "tertiary-fixed-dim": "#ffb3ae",
+            "on-tertiary": "#ffffff",
+            "surface-container": "#e9efe9",
+            "surface-container-lowest": "#ffffff",
+            "primary": "#006948",
+            "surface-dim": "#d5dcd6",
+            "inverse-primary": "#68dba9",
+            "on-primary-container": "#f5fff7",
+            "on-secondary-container": "#fefcff",
+            "on-secondary-fixed-variant": "#003ea8",
+            "surface-bright": "#f5fbf5",
+            "on-tertiary-fixed": "#410004",
+            "background": "#f8fafc",
+            "surface-alt": "#f1f5f9",
+            "secondary-fixed-dim": "#b4c5ff",
+            "on-background": "#171d19",
+            "on-error": "#ffffff",
+            "on-surface-variant": "#64748b",
+            "error-container": "#ffdad6",
+            "surface-container-low": "#eff5ef",
+            "outline-variant": "#bccac0",
+            "surface-variant": "#dee4de",
+            "surface": "#ffffff",
+            "on-error-container": "#93000a",
+            "surface-container-highest": "#dee4de",
+            "warning": "#d97706",
+            "on-primary-fixed": "#002114",
+            "tertiary-fixed": "#ffdad7",
+            "primary-fixed-dim": "#68dba9",
+            "border": "#e2e8f0",
+            "inverse-on-surface": "#ecf2ec",
+            "on-tertiary-container": "#fffbff",
+            "on-primary-fixed-variant": "#005137",
+            "inverse-surface": "#2c322e",
+            "danger": "#dc2626"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-lg": "16px",
+            "space-xs": "4px",
+            "space-xl": "24px",
+            "gutter": "12px",
+            "space-sm": "8px",
+            "space-md": "12px",
+            "margin": "16px"
+          },
+          "fontFamily": {
+            "headline-md": ["Inter"],
+            "table-header": ["Inter"],
+            "badge": ["Inter"],
+            "headline-lg": ["Inter"],
+            "table-cell": ["Inter"]
+          },
+          "fontSize": {
+            "headline-md": ["18px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "table-header": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "badge": ["12px", { "lineHeight": "15px", "fontWeight": "600" }],
+            "headline-lg": ["22px", { "lineHeight": "28px", "fontWeight": "700" }],
+            "table-cell": ["13.4px", { "lineHeight": "19px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface antialiased min-h-screen flex justify-center">
+<!-- Mobile 390px LIFF Viewport Container -->
+<div class="w-full max-w-[390px] min-h-screen bg-background flex flex-col relative pb-[calc(env(safe-area-inset-bottom,24px)+16px)]">
+<!-- 1. Compact Sticky Top Header -->
+<header class="sticky top-0 w-full z-40 bg-surface/95 backdrop-blur-sm shadow-sm flex justify-between items-center px-4 py-3">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-primary-fixed/50 flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[22px]" data-icon="description">description</span>
+</div>
+<div class="flex flex-col">
+<h1 class="font-headline-md text-headline-md text-on-surface tracking-tight leading-tight">歷史紀錄</h1>
+<span class="font-badge text-badge text-on-surface-variant font-normal">My History</span>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<button aria-label="切換語言" class="min-h-[44px] min-w-[44px] px-3 rounded-full bg-surface-alt hover:bg-surface-container text-on-surface font-badge text-badge flex items-center justify-center active:scale-95 transition-all duration-150" type="button">
+          EN
+        </button>
+<button aria-label="使用者選單" class="min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center hover:bg-surface-alt active:scale-95 transition-all duration-150" type="button">
+<div class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center font-table-header text-table-header border border-border">
+            林
+          </div>
+</button>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 px-4 pt-4 flex flex-col gap-4">
+<!-- 2. Compact Personal Overview Strip -->
+<section aria-label="個人紀錄總覽" class="bg-surface rounded-xl border border-border p-3.5 shadow-sm">
+<div class="grid grid-cols-3 divide-x divide-border">
+<div class="flex flex-col items-center justify-center px-2 py-1">
+<span class="font-badge text-badge text-on-surface-variant mb-1">參與活動</span>
+<span class="font-headline-lg text-headline-lg text-on-surface tabular-nums">8</span>
+</div>
+<div class="flex flex-col items-center justify-center px-2 py-1">
+<span class="font-badge text-badge text-on-surface-variant mb-1">裝備借用</span>
+<span class="font-headline-lg text-headline-lg text-on-surface tabular-nums">5</span>
+</div>
+<div class="flex flex-col items-center justify-center px-2 py-1">
+<span class="font-badge text-badge text-on-surface-variant mb-1">已核銷繳費</span>
+<span class="font-headline-lg text-headline-lg text-primary tabular-nums">12</span>
+</div>
+</div>
+</section>
+<!-- 3. Segmented Filter Tabs -->
+<nav aria-label="紀錄分類篩選" class="bg-surface-alt p-1 rounded-xl border border-border grid grid-cols-3 gap-1">
+<button class="tab-btn min-h-[44px] rounded-lg font-table-header text-table-header transition-all duration-150 flex items-center justify-center bg-primary text-on-primary shadow-sm" data-tab="activities" type="button">
+          活動報名
+        </button>
+<button class="tab-btn min-h-[44px] rounded-lg font-table-header text-table-header text-on-surface-variant hover:text-on-surface transition-all duration-150 flex items-center justify-center" data-tab="equipment" type="button">
+          裝備租借
+        </button>
+<button class="tab-btn min-h-[44px] rounded-lg font-table-header text-table-header transition-all duration-150 flex items-center justify-center text-on-surface-variant hover:text-on-surface" data-tab="payments" type="button">
+          繳費明細
+        </button>
+</nav>
+<!-- 4. Expandable Record Cards List -->
+<section aria-label="活動報名列表" class="flex flex-col gap-3"><article class="record-card bg-surface rounded-xl border border-border overflow-hidden transition-all duration-200"><button aria-expanded="true" class="card-toggle w-full text-left p-4 min-h-[44px] flex flex-col gap-2.5 hover:bg-surface-alt/50 transition-colors" type="button"><div class="flex items-center justify-between w-full"><div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded bg-primary-fixed/40 text-primary font-badge text-badge">高山百岳</span><span class="px-2 py-0.5 rounded bg-primary-fixed/40 text-primary font-badge text-badge flex items-center gap-1"><span class="material-symbols-outlined text-[14px]" data-icon="check_circle">check_circle</span>已完成</span></div><span class="material-symbols-outlined text-on-surface-variant text-[20px] chevron-icon rotate-180 transition-transform duration-200" data-icon="expand_more">expand_more</span></div><div class="flex items-baseline justify-between gap-2 w-full"><h2 class="font-headline-md text-headline-md text-on-surface">奇萊南華兩天一夜</h2></div><div class="flex items-center gap-1.5 text-on-surface-variant font-table-cell text-table-cell tabular-nums"><span class="material-symbols-outlined text-[15px]" data-icon="calendar_today">calendar_today</span><span>2026/11/14 - 11/15</span></div></button><div class="card-details px-4 pb-4 pt-1 border-t border-border bg-surface-alt/40 flex flex-col gap-2.5"><div class="grid grid-cols-3 gap-2 pt-2"><div class="flex flex-col gap-0.5"><span class="font-badge text-badge text-on-surface-variant">報名身分</span><span class="font-table-header text-table-header text-on-surface">隊員</span></div><div class="flex flex-col gap-0.5"><span class="font-badge text-badge text-on-surface-variant">繳費狀態</span><span class="font-table-header text-table-header text-primary tabular-nums">已確認・NT$ 1,800</span></div><div class="flex flex-col gap-0.5"><span class="font-badge text-badge text-on-surface-variant">領隊</span><span class="font-table-header text-table-header text-on-surface">陳冠宇</span></div></div><button class="min-h-[44px] w-full mt-1 px-3 rounded-lg border border-border-light bg-surface hover:bg-surface-alt text-primary font-table-header text-table-header flex items-center justify-center gap-1.5 active:scale-95 transition-all duration-150" type="button"><span class="material-symbols-outlined text-[18px]" data-icon="edit_note">edit_note</span>前往填寫登頂心得</button></div></article><article class="record-card bg-surface rounded-xl border border-border overflow-hidden transition-all duration-200"><button aria-expanded="false" class="card-toggle w-full text-left p-4 min-h-[44px] flex flex-col gap-2.5 hover:bg-surface-alt/50 transition-colors" type="button"><div class="flex items-center justify-between w-full"><div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded bg-surface-alt text-on-surface-variant font-badge text-badge border border-border">迎新活動</span><span class="px-2 py-0.5 rounded bg-surface-container-low text-warning font-badge text-badge border border-warning/30 flex items-center gap-1"><span class="material-symbols-outlined text-[14px]" data-icon="schedule">schedule</span>正取・待繳費</span></div><span class="material-symbols-outlined text-on-surface-variant text-[20px] chevron-icon transition-transform duration-200" data-icon="expand_more">expand_more</span></div><div class="flex items-baseline justify-between gap-2 w-full"><h2 class="font-headline-md text-headline-md text-on-surface">合歡山主東峰迎新隊</h2></div><div class="flex items-center justify-between w-full"><div class="flex items-center gap-1.5 text-on-surface-variant font-table-cell text-table-cell tabular-nums"><span class="material-symbols-outlined text-[15px]" data-icon="calendar_today">calendar_today</span><span>2026/12/19 - 12/20</span></div><span class="font-table-header text-table-header text-primary flex items-center gap-1">前往繳費<span class="material-symbols-outlined text-[16px]" data-icon="arrow_forward">arrow_forward</span></span></div></button><div class="card-details hidden px-4 pb-4 pt-1 border-t border-border bg-surface-alt/40 flex flex-col gap-2"><div class="grid grid-cols-2 gap-2 pt-2"><div class="flex flex-col gap-0.5"><span class="font-badge text-badge text-on-surface-variant">報名身分</span><span class="font-table-header text-table-header text-on-surface">新生隊員</span></div><div class="flex flex-col gap-0.5"><span class="font-badge text-badge text-on-surface-variant">應繳金額</span><span class="font-table-header text-table-header text-warning tabular-nums">NT$ 850</span></div></div></div></article><article class="record-card bg-surface rounded-xl border border-border overflow-hidden transition-all duration-200"><button aria-expanded="false" class="card-toggle w-full text-left p-4 min-h-[44px] flex flex-col gap-2.5 hover:bg-surface-alt/50 transition-colors" type="button"><div class="flex items-center justify-between w-full"><div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded bg-surface-alt text-on-surface-variant font-badge text-badge border border-border">中級山</span><span class="px-2 py-0.5 rounded bg-surface-alt text-on-surface-variant font-badge text-badge border border-border">候補未錄取</span></div><span class="material-symbols-outlined text-on-surface-variant text-[20px] chevron-icon transition-transform duration-200" data-icon="expand_more">expand_more</span></div><div class="flex items-baseline justify-between gap-2 w-full"><h2 class="font-headline-md text-headline-md text-on-surface">加羅湖兩天一夜</h2></div><div class="flex items-center gap-1.5 text-on-surface-variant font-table-cell text-table-cell tabular-nums"><span class="material-symbols-outlined text-[15px]" data-icon="calendar_today">calendar_today</span><span>2026/10/18 - 10/19</span></div></button><div class="card-details hidden px-4 pb-4 pt-1 border-t border-border bg-surface-alt/40 flex flex-col gap-2"><div class="grid grid-cols-2 gap-2 pt-2"><div class="flex flex-col gap-0.5"><span class="font-badge text-badge text-on-surface-variant">報名身分</span><span class="font-table-header text-table-header text-on-surface">候補第 4 位</span></div><div class="flex flex-col gap-0.5"><span class="font-badge text-badge text-on-surface-variant">領隊</span><span class="font-table-header text-table-header text-on-surface">林詩涵</span></div></div></div></article><article class="record-card bg-surface rounded-xl border border-border overflow-hidden transition-all duration-200"><button aria-expanded="false" class="card-toggle w-full text-left p-4 min-h-[44px] flex flex-col gap-2.5 hover:bg-surface-alt/50 transition-colors" type="button"><div class="flex items-center justify-between w-full"><div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded bg-surface-alt text-on-surface-variant font-badge text-badge border border-border">社課講座</span><span class="px-2 py-0.5 rounded bg-primary-fixed/40 text-primary font-badge text-badge flex items-center gap-1"><span class="material-symbols-outlined text-[14px]" data-icon="check_circle">check_circle</span>已出席</span></div><span class="material-symbols-outlined text-on-surface-variant text-[20px] chevron-icon transition-transform duration-200" data-icon="expand_more">expand_more</span></div><div class="flex items-baseline justify-between gap-2 w-full"><h2 class="font-headline-md text-headline-md text-on-surface">登山裝備打包與輕量化實作</h2></div><div class="flex items-center gap-1.5 text-on-surface-variant font-table-cell text-table-cell tabular-nums"><span class="material-symbols-outlined text-[15px]" data-icon="calendar_today">calendar_today</span><span>2026/09/24</span></div></button><div class="card-details hidden px-4 pb-4 pt-1 border-t border-border bg-surface-alt/40 flex flex-col gap-2"><div class="grid grid-cols-2 gap-2 pt-2"><div class="flex flex-col gap-0.5"><span class="font-badge text-badge text-on-surface-variant">地點</span><span class="font-table-header text-table-header text-on-surface">綜合科館 204</span></div><div class="flex flex-col gap-0.5"><span class="font-badge text-badge text-on-surface-variant">講師</span><span class="font-table-header text-table-header text-on-surface">張哲瑋</span></div></div></div></article></section>
+</main>
+</div>
+<!-- Receipt Preview Modal -->
+<div class="fixed inset-0 z-50 hidden items-center justify-center bg-on-surface/45 backdrop-blur-sm p-4" id="receipt-modal">
+<div class="w-full max-w-[350px] bg-surface rounded-xl border border-border p-4 flex flex-col gap-3 shadow-lg">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-md text-headline-md text-on-surface">匯款憑證預覽</h3>
+<button class="min-h-[44px] min-w-[44px] rounded-full hover:bg-surface-alt flex items-center justify-center text-on-surface-variant" onclick="closeReceiptModal()" type="button">
+<span class="material-symbols-outlined text-[22px]" data-icon="close">close</span>
+</button>
+</div>
+<div class="bg-surface-alt rounded-lg border border-border p-4 flex flex-col gap-2">
+<div class="flex justify-between font-table-cell text-table-cell">
+<span class="text-on-surface-variant">項目</span>
+<span class="font-semibold text-on-surface" id="modal-title"></span>
+</div>
+<div class="flex justify-between font-table-cell text-table-cell">
+<span class="text-on-surface-variant">金額</span>
+<span class="font-semibold text-primary tabular-nums" id="modal-amount"></span>
+</div>
+<div class="flex justify-between font-table-cell text-table-cell">
+<span class="text-on-surface-variant">帳號後五碼</span>
+<span class="font-semibold text-on-surface tabular-nums" id="modal-digits"></span>
+</div>
+</div>
+<button class="min-h-[44px] w-full rounded-lg bg-primary text-on-primary font-table-header text-table-header active:scale-95 transition-all duration-150" onclick="closeReceiptModal()" type="button">
+        關閉
+      </button>
+</div>
+</div>
+<script>
+    // Expand/Collapse Record Cards
+    document.querySelectorAll('.card-toggle').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const card = btn.closest('.record-card');
+        const details = card.querySelector('.card-details');
+        const chevron = btn.querySelector('.chevron-icon');
+        const isExpanded = btn.getAttribute('aria-expanded') === 'true';
+
+        btn.setAttribute('aria-expanded', !isExpanded);
+        details.classList.toggle('hidden');
+        chevron.classList.toggle('rotate-180');
+      });
+    });
+
+    // Segmented Filter Tabs
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        tabBtns.forEach(b => {
+          b.classList.remove('bg-primary', 'text-on-primary', 'shadow-sm');
+          b.classList.add('text-on-surface-variant');
+        });
+        btn.classList.add('bg-primary', 'text-on-primary', 'shadow-sm');
+        btn.classList.remove('text-on-surface-variant');
+      });
+    });
+
+    // Receipt Modal
+    function openReceiptModal(title, amount, digits) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-amount').textContent = amount;
+      document.getElementById('modal-digits').textContent = digits;
+      const modal = document.getElementById('receipt-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeReceiptModal() {
+      const modal = document.getElementById('receipt-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleResubmit(btn) {
+      btn.textContent = '已開啟補件表單';
+      btn.classList.remove('bg-danger');
+      btn.classList.add('bg-primary');
+    }
+  </script>
+</body></html>
