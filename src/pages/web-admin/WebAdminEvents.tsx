@@ -124,8 +124,14 @@ export const WebAdminEvents: React.FC = () => {
     setLoading(true);
     setErrorMsg(null);
     try {
-      const [eventsRes, signupsRes] = await Promise.all([
-        client.from('events').select('*').order('start_date', { ascending: false }),
+      const [eventsRes, adminEventsRes, signupsRes] = await Promise.all([
+        client
+          .from('events')
+          .select('id, title, title_en, start_date, end_date, deadline, fee, status, summary, summary_en, itinerary, itinerary_en, cover_image_url, created_at, updated_at')
+          .order('start_date', { ascending: false }),
+        client.rpc('get_admin_events_rpc', {
+          p_officer_line_user_id: session.userId,
+        }),
         client.from('event_signups').select('id, event_id, status'),
       ]);
 
@@ -133,10 +139,24 @@ export const WebAdminEvents: React.FC = () => {
         throw new Error(`[載入活動失敗]: ${eventsRes.error.message} (代碼: ${eventsRes.error.code || 'UNKNOWN'})`);
       }
 
-      const list: AdminEventRecord[] = (eventsRes.data || []).map((e: any) => ({
-        ...e,
-        cover_image: e.cover_image_url || e.cover_image || '',
-      }));
+      const internalUrlMap = new Map<string, any>();
+      if (!adminEventsRes.error && Array.isArray(adminEventsRes.data?.events)) {
+        adminEventsRes.data.events.forEach((ae: any) => {
+          if (ae?.id) internalUrlMap.set(ae.id, ae);
+        });
+      }
+
+      const list: AdminEventRecord[] = (eventsRes.data || []).map((e: any) => {
+        const ae = internalUrlMap.get(e.id);
+        return {
+          ...e,
+          cover_image: e.cover_image_url || e.cover_image || '',
+          drive_folder_url: ae?.driveFolderUrl || '',
+          spreadsheet_url: ae?.spreadsheetUrl || '',
+          spreadsheet_id: ae?.spreadsheetId || '',
+          line_group_url: ae?.lineGroupUrl || '',
+        };
+      });
 
       const countsMap: Record<string, number> = {};
       (signupsRes.data || []).forEach((s: any) => {

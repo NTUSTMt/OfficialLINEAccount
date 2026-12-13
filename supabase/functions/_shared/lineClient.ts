@@ -324,8 +324,17 @@ export async function verifyCustomJwt(
     const payloadJson = new TextDecoder().decode(base64UrlToUint8Array(payloadB64));
     const payload = JSON.parse(payloadJson);
 
-    if (payload.exp && Date.now() / 1000 > payload.exp) {
+    if (typeof payload.exp !== "number" || !Number.isFinite(payload.exp)) {
+      return { success: false, error: "Custom JWT missing exp claim" };
+    }
+    if (Date.now() / 1000 > payload.exp) {
       return { success: false, error: "Custom JWT expired" };
+    }
+    if (payload.aud !== undefined && payload.aud !== "authenticated") {
+      return { success: false, error: "Custom JWT invalid aud claim" };
+    }
+    if (payload.role !== undefined && payload.role !== "authenticated") {
+      return { success: false, error: "Custom JWT invalid role claim" };
     }
 
     const sub = payload.sub ? String(payload.sub).trim() : "";
@@ -337,7 +346,7 @@ export async function verifyCustomJwt(
       return { success: false, error: "身分與 Token 不符 (Identity Mismatch)" };
     }
 
-    const isOfficer = Boolean(payload.is_officer);
+    const isOfficer = payload.is_officer === true;
     return { success: true, userId: sub, isOfficer };
   } catch (err: unknown) {
     const errString = err instanceof Error ? err.message : String(err);

@@ -15,7 +15,9 @@ import { PreferredLanguage } from "../_shared/types.ts";
 import { formatTaipeiDate } from "../_shared/dateUtils.ts";
 import { evaluateApplicantsAi, translateEventAi } from "./aiService.ts";
 
-let activeOrigin: string | null = null;
+import { AsyncLocalStorage } from "node:async_hooks";
+
+const originStorage = new AsyncLocalStorage<string>();
 
 function getLiffChannelId(): string {
   const channelId = Deno.env.get("LIFF_CHANNEL_ID") || Deno.env.get("LINE_CHANNEL_ID");
@@ -46,7 +48,7 @@ function getCorsHeaders(): Record<string, string> {
     .map((s) => s.trim())
     .filter(Boolean);
   const allowedOrigins = envOrigins.length > 0 ? envOrigins : DEFAULT_ALLOWED_ORIGINS;
-  const origin = activeOrigin || "";
+  const origin = originStorage.getStore() || "";
   const matchedOrigin = isOriginAllowed(origin, allowedOrigins) ? origin : (allowedOrigins[0] || "null");
   return {
     "Access-Control-Allow-Origin": matchedOrigin,
@@ -109,7 +111,7 @@ async function isUserOfficer(userId: string): Promise<boolean> {
 
 // 1. 裝備租借幹部推播
 async function handleNotifyOfficersLoan(json: Record<string, any>) {
-  const userId = json.userId;
+  const userId = json.verifiedIsOfficer ? (json.userId || json.verifiedUserId) : (json.verifiedUserId || json.userId);
   const details = json.details || {};
   const loanId = json.loanId || "新訂單";
   const totalRent = json.totalRent !== undefined ? json.totalRent : 0;
@@ -380,7 +382,7 @@ async function handleNotifyLoanCancelled(json: Record<string, any>) {
 
 // 3. 繳費申報幹部推播
 async function handleNotifyOfficersPayment(json: Record<string, any>) {
-  const userId = json.userId;
+  const userId = json.verifiedIsOfficer ? (json.userId || json.verifiedUserId) : (json.verifiedUserId || json.userId);
   const details = json.details || {};
   const totalAmount = details.totalAmount || 0;
   const last5Digits = details.last5Digits || "無";
@@ -1492,8 +1494,13 @@ function buildLoanStatusUpdatedFlex(
   };
 }
 
-// 5. 裝備狀態更新推播
+// 5. 裝備狀態更新推播 (僅限社團幹部)
 async function handleNotifyLoanStatusUpdated(json: Record<string, any>) {
+  const callerUserId = String(json.verifiedUserId || "").trim();
+  const isOfficer = Boolean(json.verifiedIsOfficer) || (await isUserOfficer(callerUserId));
+  if (!isOfficer) {
+    return errorResponse("權限不足，僅限社團幹部可發送借用狀態通知", 403);
+  }
   const loanId = json.loanId || "";
   const userId = json.userId || "";
   const borrowerName = json.borrowerName || "社員";
@@ -1569,7 +1576,7 @@ async function handleNotifyOfficerEvent(json: Record<string, any>) {
 
 // 7. 幹部意願登記通知 (個人推播依 R4 移除)
 async function handleNotifyProfileSaved(json: Record<string, any>) {
-  const userId = json.userId;
+  const userId = json.verifiedIsOfficer ? (json.userId || json.verifiedUserId) : (json.verifiedUserId || json.userId);
   if (!userId || userId === "TEST_USER_ID") {
     return successResponse({ message: "測試使用者略過推播" });
   }
@@ -2352,16 +2359,17 @@ async function handleAiTranslateEvent(json: Record<string, any>) {
   return jsonResponse({ success: true, translation: result.translation });
 }
 
-Deno.serve(async (req: Request) => {
-  activeOrigin = req.headers.get("origin");
+Deno.serve((req: Request) => {
+  const reqOrigin = req.headers.get("origin") || "";
+  return originStorage.run(reqOrigin, async () => {
 
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: getCorsHeaders() });
   }
 
   const clientIp =
+    req.headers.get("cf-connecting-ip")?.trim() ||
     req.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
-    req.headers.get("cf-connecting-ip") ||
     "unknown";
 
   if (!checkRateLimit(clientIp)) {
@@ -2370,6 +2378,11 @@ Deno.serve(async (req: Request) => {
 
   if (req.method !== "POST") {
     return errorResponse("Method Not Allowed", 405);
+  }
+
+  const contentLength = Number(req.headers.get("content-length") || "0");
+  if (Number.isFinite(contentLength) && contentLength > 2 * 1024 * 1024) {
+    return errorResponse("Payload too large (max 2MB)", 413);
   }
 
   let payload: Record<string, any>;
@@ -2399,9 +2412,13 @@ Deno.serve(async (req: Request) => {
     (action === "notify_officers_payment" || action === "notify_payment_confirmed") &&
     Boolean(paymentIdForToken && verifyTokenForPayment);
 
-  const isAiAction = action === "ai_evaluate_applicants" || action === "ai_translate_event";
-  const officerCandidate = String(payload.userId || payload.callerId || "").trim();
-  const hasOfficerCandidate = isAiAction && Boolean(officerCandidate);
+  const isEventSheetAction =
+    action === "event_sheet_fetch_signups" ||
+    action === "event_sheet_commit_diffs" ||
+    action === "event_sheet_send_admissions";
+  const sheetEventId = String(payload.eventId || "").trim();
+  const sheetToken = String(payload.sheetToken || "").trim();
+  const hasEventSheetToken = isEventSheetAction && Boolean(sheetEventId && sheetToken);
 
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
   const isServiceRole = Boolean(serviceRoleKey && bearerToken && bearerToken === serviceRoleKey);
@@ -2425,7 +2442,7 @@ Deno.serve(async (req: Request) => {
     !candidateAccessToken &&
     !candidateCustomJwt &&
     !hasPaymentVerifyToken &&
-    !hasOfficerCandidate &&
+    !hasEventSheetToken &&
     !isPgCron
   ) {
     return errorResponse("缺少身分驗證 Token (Unauthorized: Missing ID Token)", 401);
@@ -2494,14 +2511,23 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  // 軌道 5: 針對 AI 幹部審核與翻譯，支援以幹部身分直接查表校驗 (members.is_officer 或 officers 表)
-  if (!verifiedUserId && hasOfficerCandidate) {
-    const isOfficer = await isUserOfficer(officerCandidate);
-    if (isOfficer) {
-      verifiedUserId = officerCandidate;
-      verifiedIsOfficer = true;
+  // 軌道 6: 活動試算表單場專屬 SHEET_SYNC_TOKEN 雜湊驗證 (僅限 event_sheet_* 三個單場操作)
+  let verifiedSheetEventId = "";
+  if (!verifiedUserId && hasEventSheetToken) {
+    const client = getSupabaseAdminClient();
+    const { data: evRow } = await client
+      .from("events")
+      .select("id,title,sheet_sync_token_hash")
+      .eq("id", sheetEventId)
+      .maybeSingle();
+
+    const storedHash = String(evRow?.sheet_sync_token_hash || "").trim();
+    const providedHash = await sha256Hex(sheetToken);
+    if (evRow && storedHash && constantTimeEqual(storedHash, providedHash)) {
+      verifiedUserId = `SHEET_SYNC:${evRow.id}`;
+      verifiedSheetEventId = evRow.id;
     } else {
-      authErrors.push("該使用者非社團幹部 (Not an officer)");
+      authErrors.push("無效或已撤銷的活動試算表同步金鑰 (Invalid sheetToken)");
     }
   }
 
@@ -2512,6 +2538,7 @@ Deno.serve(async (req: Request) => {
 
   payload.verifiedUserId = verifiedUserId;
   payload.verifiedIsOfficer = verifiedIsOfficer;
+  payload.verifiedSheetEventId = verifiedSheetEventId;
 
   switch (action) {
     case "notify_officers_loan":
@@ -2563,7 +2590,257 @@ Deno.serve(async (req: Request) => {
     case "ai_translate_event":
       return await handleAiTranslateEvent(payload);
 
+    case "event_sheet_fetch_signups":
+      return await handleEventSheetFetchSignups(payload);
+
+    case "event_sheet_commit_diffs":
+      return await handleEventSheetCommitDiffs(payload);
+
+    case "event_sheet_send_admissions":
+      return await handleEventSheetSendAdmissions(payload);
+
     default:
       return errorResponse(`未支援的 Helper Action: ${action}`, 400);
   }
+  });
 });
+
+async function sha256Hex(input: string): Promise<string> {
+  const bytes = new TextEncoder().encode(input);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function constantTimeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+function resolveAuthorizedSheetEventId(payload: Record<string, any>): string {
+  if (payload.verifiedSheetEventId) return String(payload.verifiedSheetEventId);
+  if (payload.verifiedIsOfficer && payload.eventId) return String(payload.eventId).trim();
+  return "";
+}
+
+async function handleEventSheetFetchSignups(payload: Record<string, any>) {
+  const eventId = resolveAuthorizedSheetEventId(payload);
+  if (!eventId) {
+    return errorResponse("權限不足：缺少有效的活動試算表同步憑證", 403);
+  }
+
+  const client = getSupabaseAdminClient();
+  const { data, error } = await client
+    .from("event_signups")
+    .select(
+      "id,status,notes,line_user_id,members(name,gender,line_id,email,phone,address,birthday,id_card,emergency_contact_name,emergency_contact_phone,emergency_contact_address,emergency_contact_rel,outdoor_experience,fitness_desc,want_to_say,is_official_member)"
+    )
+    .eq("event_id", eventId);
+
+  if (error) {
+    return errorResponse(`讀取報名資料失敗: ${error.message}`, 500);
+  }
+
+  return jsonResponse({ status: "success", eventId, signups: data || [] });
+}
+
+async function handleEventSheetCommitDiffs(payload: Record<string, any>) {
+  const eventId = resolveAuthorizedSheetEventId(payload);
+  if (!eventId) {
+    return errorResponse("權限不足：缺少有效的活動試算表同步憑證", 403);
+  }
+
+  const diffs = Array.isArray(payload.diffs) ? payload.diffs : [];
+  if (diffs.length === 0) {
+    return jsonResponse({ success: true, count: 0, message: "無待更新項目" });
+  }
+
+  const client = getSupabaseAdminClient();
+  let updatedCount = 0;
+
+  for (const diff of diffs) {
+    const code = String(diff?.code || "").trim();
+    const full = diff?.fullData || {};
+    if (!code) continue;
+
+    // 嚴格確認該報名單屬於本活動，禁止跨活動修改
+    const { data: existingSignup } = await client
+      .from("event_signups")
+      .select("id,event_id,line_user_id")
+      .eq("id", code)
+      .eq("event_id", eventId)
+      .maybeSingle();
+
+    if (!existingSignup) continue;
+
+    const updatePayload: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    if (full.status) updatePayload.status = String(full.status);
+    if (full.notes !== undefined) updatePayload.notes = String(full.notes);
+    if (full.name) updatePayload.name = String(full.name);
+
+    const { error: signupErr } = await client
+      .from("event_signups")
+      .update(updatePayload)
+      .eq("id", code)
+      .eq("event_id", eventId);
+
+    if (signupErr) continue;
+
+    // 僅更新白名單一般個資欄位，絕對不碰 is_officer / is_official_member / payment_status / membership_expires_at
+    if (existingSignup.line_user_id) {
+      const memberPayload: Record<string, unknown> = {};
+      if (full.name) memberPayload.name = String(full.name);
+      if (full.gender) memberPayload.gender = String(full.gender);
+      if (full.lineId) memberPayload.line_id = String(full.lineId);
+      if (full.email) memberPayload.email = String(full.email);
+      if (full.phone) memberPayload.phone = String(full.phone);
+      if (full.address) memberPayload.address = String(full.address);
+      if (full.birthday) memberPayload.birthday = String(full.birthday);
+      if (full.idNumber) memberPayload.id_card = String(full.idNumber);
+      if (full.emerName) memberPayload.emergency_contact_name = String(full.emerName);
+      if (full.emerPhone) memberPayload.emergency_contact_phone = String(full.emerPhone);
+      if (full.emerAddr) memberPayload.emergency_contact_address = String(full.emerAddr);
+      if (full.emerRel) memberPayload.emergency_contact_rel = String(full.emerRel);
+      if (full.exp) memberPayload.outdoor_experience = String(full.exp);
+      if (full.fitness) memberPayload.fitness_desc = String(full.fitness);
+      if (full.wantToSay !== undefined) memberPayload.want_to_say = String(full.wantToSay);
+
+      if (Object.keys(memberPayload).length > 0) {
+        memberPayload.updated_at = new Date().toISOString();
+        await client
+          .from("members")
+          .update(memberPayload)
+          .eq("line_user_id", existingSignup.line_user_id);
+      }
+    }
+
+    updatedCount++;
+  }
+
+  return jsonResponse({
+    success: true,
+    count: updatedCount,
+    message: `已成功同步 ${updatedCount} 筆資料至 Supabase 資料庫！`,
+  });
+}
+
+async function handleEventSheetSendAdmissions(payload: Record<string, any>) {
+  const eventId = resolveAuthorizedSheetEventId(payload);
+  if (!eventId) {
+    return errorResponse("權限不足：缺少有效的活動試算表同步憑證", 403);
+  }
+
+  const client = getSupabaseAdminClient();
+  const { data: evRow } = await client
+    .from("events")
+    .select("id,title")
+    .eq("id", eventId)
+    .maybeSingle();
+
+  const eventName = String(evRow?.title || payload.eventName || eventId);
+  const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
+  if (candidates.length === 0) {
+    return jsonResponse({ success: true, sentIds: [], sentCount: 0 });
+  }
+
+  // 取得該活動所有有效報名者，避免偽造名單亂發推播
+  const { data: validSignups } = await client
+    .from("event_signups")
+    .select("id,line_user_id,status,name")
+    .eq("event_id", eventId);
+
+  const byId = new Map<string, { id: string; line_user_id: string; status: string; name: string }>();
+  for (const row of validSignups || []) {
+    if (row.id) byId.set(String(row.id), row);
+  }
+
+  const sentIds: string[] = [];
+  for (const c of candidates) {
+    const code = String(c?.code || "").trim();
+    const row = byId.get(code);
+    if (!row || !row.line_user_id || !row.line_user_id.startsWith("U")) continue;
+
+    const statusText = String(c?.status || row.status || "");
+    const isAccepted = statusText.includes("正取");
+    const isWaitlisted = statusText.includes("備取");
+    const isCancelled = statusText.includes("取消");
+    if ((!isAccepted && !isWaitlisted) || isCancelled) continue;
+
+    const memberName = String(c?.name || row.name || "隊員");
+    const altText = isAccepted
+      ? `【活動正取通知 Confirmed】${eventName}`
+      : `【活動備取通知 Waitlist】${eventName}`;
+
+    const flexBubble = isAccepted
+      ? {
+          type: "bubble",
+          body: {
+            type: "box",
+            layout: "vertical",
+            contents: [
+              { type: "text", text: "審核結果出爐 Result", weight: "bold", color: "#1DB446", size: "sm" },
+              { type: "text", text: "活動正取通知", weight: "bold", size: "xl", margin: "md" },
+              { type: "text", text: `哈囉 ${memberName}！您報名的活動：\nHello ${memberName}! For the event:`, margin: "md", size: "sm", wrap: true },
+              { type: "text", text: eventName, weight: "bold", color: "#111111", size: "md", wrap: true, margin: "sm" },
+              { type: "text", text: "審核結果為 Result：", margin: "md", size: "sm" },
+              { type: "text", text: `【 ${statusText} 】`, weight: "bold", color: "#1DB446", size: "lg", align: "center", margin: "md" },
+              { type: "separator", margin: "md" },
+              { type: "text", text: "恭喜您錄取！請留意我們後續會透過您留下的真實 LINE ID 將您加入出隊群組，並請於期限內完成繳費！\nCongratulations! We will invite you to the LINE group soon. Please complete the payment before the deadline!", wrap: true, margin: "md", size: "xs", color: "#666666" },
+            ],
+          },
+          footer: {
+            type: "box",
+            layout: "vertical",
+            contents: [{
+              type: "button",
+              style: "primary",
+              color: "#1DB446",
+              action: { type: "uri", label: "前往繳費系統 Pay", uri: "https://liff.line.me/2009217429-u7OCkmQO" },
+            }],
+          },
+        }
+      : {
+          type: "bubble",
+          body: {
+            type: "box",
+            layout: "vertical",
+            contents: [
+              { type: "text", text: "審核結果出爐 Result", weight: "bold", color: "#FF9800", size: "sm" },
+              { type: "text", text: "活動備取通知", weight: "bold", size: "xl", margin: "md" },
+              { type: "text", text: `哈囉 ${memberName}！您報名的活動：\nHello ${memberName}! For the event:`, margin: "md", size: "sm", wrap: true },
+              { type: "text", text: eventName, weight: "bold", color: "#111111", size: "md", wrap: true, margin: "sm" },
+              { type: "text", text: "審核結果為 Result：", margin: "md", size: "sm" },
+              { type: "text", text: `【 ${statusText} 】`, weight: "bold", color: "#FF9800", size: "lg", align: "center", margin: "md" },
+              { type: "separator", margin: "md" },
+              { type: "text", text: "目前為備取狀態，若有正取人員釋出名額，幹部將主動聯絡您遞補！\nYou are currently on the waitlist. We will contact you if a spot opens up!", wrap: true, margin: "md", size: "xs", color: "#666666" },
+            ],
+          },
+          footer: {
+            type: "box",
+            layout: "vertical",
+            contents: [{
+              type: "button",
+              style: "primary",
+              color: "#FF9800",
+              action: {
+                type: "postback",
+                label: "確認備取意願 Confirm Waitlist",
+                data: `action=confirm_waitlist&eventId=${eventId}&userId=${row.line_user_id}`,
+              },
+            }],
+          },
+        };
+
+    const ok = await pushMessage(row.line_user_id, [{ type: "flex", altText, contents: flexBubble }]);
+    if (ok) {
+      sentIds.push(code);
+    }
+  }
+
+  return jsonResponse({ success: true, sentIds, sentCount: sentIds.length });
+}

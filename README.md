@@ -1,6 +1,6 @@
 # 國立臺灣科技大學登山社 - 社團官方數位系統 (NTUST Hiking Club Official System)
 
-[![Version](https://img.shields.io/badge/version-v0.1.354-emerald.svg)](package.json)
+[![Version](https://img.shields.io/badge/version-v0.1.357-emerald.svg)](package.json)
 [![React](https://img.shields.io/badge/React-19.2.7-blue.svg)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0.2-blue.svg)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-8.1.1-646CFF.svg)](https://vitejs.dev/)
@@ -13,7 +13,27 @@
 
 ---
 
-## 最新修正 (2026-12-06, v0.1.354)
+## 最新修正 (2026-12-07, v0.1.357)
+
+- **強化營運端資料表 RLS 安全性，杜絕匿名個資外洩 (`20261207_harden_club_rls.sql`)**：
+  - 移除 `event_signups`、`loans` 與 `payments` 上的過度寬鬆 `Public read` 匿名讀取策略，全面改為僅限本人 `line-auth` JWT、幹部 JWT 或 `service_role` 存取。
+  - 移除 `equipments` 上的 `public` 更新權限 (`Allow update equipments`)，改限幹部 JWT (`is_officer = true`) 或 `service_role` 管理，維持公開查詢庫存。
+  - 將 `reflections` 公開讀取條件收緊為 `is_public = true`，私人心得僅限撰寫本人與幹部讀取。
+
+## 過往重大修正 (2026-12-07, v0.1.356)
+
+- **修復 `save_reflection_rpc` 欄位名稱並統一官網／LIFF 心得寫入 (`20261207_fix_save_reflection_rpc.sql`)**：
+  - 將 `public.save_reflection_rpc` 內寫入 `public.reflections` 的欄位從錯誤的 `difficulty`、`beauty` 更正為實際欄位 `difficulty_rating`、`beauty_rating` 與 `name`，並將衝突鍵更正為 `ON CONFLICT (event_id, line_user_id)`，確保 LINE LIFF 與官網透過 `line-auth` JWT 寫入之心得皆統一寫入 `bvyyuobmizfrosbgcqbu.public.reflections`。
+
+## 過往重大修正 (2026-12-06, v0.1.355)
+
+- **整合官方網站管理中心 (`/admin-web/website`)、跨裝置網頁版 LINE Login 開放與零金鑰跨專案寫入通道 (`WebAdminWebsite.tsx`, `websitePuckConfig.tsx`, `websiteSupabaseClient.ts`, `tailwind-cms.css`, `App.tsx`, `website-cms-proxy`)**：
+  - **幹部官網管理工作站 (`/admin-web/website`)**：漸進引入 Tailwind CSS v4（刻意不載入 Preflight 全域重置，確保既有 `webAdmin.css` 與 LIFF 畫面零干擾），內建 `@measured/puck` 視覺化積木編輯器（自動帶入官網 `cms_config` 真實簡介與語錄、支援草稿儲存／一鍵發布／真實官網預覽連結），並提供無程式碼「官網文案與公告」、「社團足跡圖釘」與「路線許願牆」管理分頁。
+  - **零金鑰複製跨專案幹部寫入架構**：於 `bvyyuobmizfrosbgcqbu` 部署 `website-cms-proxy`（支援 `verify_officer` 模式驗證幹部 JWT、`members`/`officers` 即時名單並寫入 `audit_logs`），搭配官網專案 `bxvizywfcwpjbwcjbqnt` 的 `website-cms-writer` 以各自內建環境變數完成安全寫入，不需跨專案手動複製 `service_role` 金鑰。
+  - **解除外部瀏覽器封鎖（零 LINE Push 額度消耗）**：於 `src/App.tsx` 移除 `ExternalBrowserBlockScreen`，非 LINE App 瀏覽器改以網頁版 `liff.login({ redirectUri })` 登入使用活動報名、公裝租借與繳費回報功能。
+  - 新增自動化驗證測試 `test/180_stage1_website_cms_and_cross_device.test.mjs`、`test/181_stage2_personal_footprints.test.mjs`、`test/182_stage3_wish_wall_voting.test.mjs`、`test/183_stage4_recommendations_and_web_push.test.mjs`。
+
+## 過往重大修正 (2026-12-06, v0.1.354)
 
 - **補入核銷幹部實名紀錄與試算表「待繳」狀態正規化 (`AdminFinance.tsx`, `ConfirmPayment.tsx`, `supabaseClient.ts`, `gas_worker.js`)**：
   - `AdminFinance.tsx` 於載入時透過 `fetchMemberProfileFromSupabase(userId)` 取得實際幹部姓名填入 `confirmedBy` 與 `officerName`。

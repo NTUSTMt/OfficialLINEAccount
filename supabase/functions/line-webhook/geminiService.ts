@@ -31,14 +31,17 @@ export async function fetchDocsKnowledgeBase(): Promise<string> {
 
   if (workerUrl && workerSecret) {
     try {
-      const separator = workerUrl.includes("?") ? "&" : "?";
-      const res = await fetch(
-        `${workerUrl}${separator}action=get_knowledge_base&x-worker-secret=${encodeURIComponent(workerSecret)}`,
-        {
-          method: "GET",
-          headers: { "x-worker-secret": workerSecret },
-        }
-      );
+      const res = await fetch(workerUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-worker-secret": workerSecret,
+        },
+        body: JSON.stringify({
+          action: "get_knowledge_base",
+          worker_secret: workerSecret,
+        }),
+      });
       if (res.ok) {
         const data = await res.json();
         if (data && data.knowledge) {
@@ -64,6 +67,7 @@ export async function fetchOpenEventsContext(): Promise<string> {
     const { data: events, error } = await client
       .from("events")
       .select("title,fee,start_date,end_date,deadline,status,summary,itinerary")
+      .neq("status", "草稿 Draft")
       .order("start_date", { ascending: true });
 
     if (error || !events || events.length === 0) {
@@ -103,9 +107,8 @@ export async function fetchOpenEventsContext(): Promise<string> {
         return `• ${title} 【${statusLabel}】 (活動日期：${dateDisplay}，費用：$${fee})：${desc}${itin}`;
       })
       .join("\n\n");
-  } catch (err: unknown) {
-    const errString = err instanceof Error ? err.message : String(err);
-    return `無法讀取活動清單：${errString}`;
+  } catch (_err: unknown) {
+    return "目前無法讀取活動清單，請稍後再試。";
   }
 }
 
@@ -147,7 +150,7 @@ export async function handleGeminiChat(
       "\n";
 
     const modelName = Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite";
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
 
     const payload = {
       contents: [
@@ -167,7 +170,10 @@ export async function handleGeminiChat(
 
     const res = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
       body: JSON.stringify(payload),
       signal: controller.signal,
     });

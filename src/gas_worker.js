@@ -15,7 +15,7 @@
  */
 
 var SCRIPT_PROPERTIES = PropertiesService.getScriptProperties();
-var WORKER_SECRET = SCRIPT_PROPERTIES.getProperty('GAS_WORKER_SECRET') || 'club_secret_key_123';
+var WORKER_SECRET = SCRIPT_PROPERTIES.getProperty('GAS_WORKER_SECRET') || '';
 var SUPABASE_URL = SCRIPT_PROPERTIES.getProperty('SUPABASE_URL') || '';
 var SUPABASE_SERVICE_ROLE_KEY = SCRIPT_PROPERTIES.getProperty('SUPABASE_SERVICE_ROLE_KEY') || '';
 var SPREADSHEET_ID = SCRIPT_PROPERTIES.getProperty('SPREADSHEET_ID') || '';
@@ -55,6 +55,10 @@ function _verifyWorkerSecret(e) {
     incomingSecret = e.headers['x-worker-secret'] || e.headers['X-Worker-Secret'] || '';
   }
 
+  if (!WORKER_SECRET) {
+    return false;
+  }
+
   return incomingSecret === WORKER_SECRET;
 }
 
@@ -69,12 +73,8 @@ function doGet(e) {
       return _workerSuccess({ message: 'GAS Thin Worker is running actively', timestamp: new Date().toISOString() });
     }
 
-    // 1. 公開/前端允許之相片上傳動作 (供社員與幹部於 LIFF 即時上傳體能證明、繳費收據、心得照片)
-    if (action === 'upload_drive_files' || action === 'upload_drive_file' || action === 'upload_image_to_drive') {
-      return _handleUploadDriveFiles(e && e.parameter ? e.parameter : {});
-    }
-
-    // 2. 敏感操作（試算表建立、名冊個資同步、Drive 刪除、知識庫讀取）強制校驗 x-worker-secret 密鑰
+    // 1. 敏感操作（試算表建立、名冊個資同步、Drive 刪除、知識庫讀取）強制校驗 x-worker-secret 密鑰
+    // 注意：已停用 doGet 上傳入口（前端一律改走 POST）
     if (!_verifyWorkerSecret(e)) {
       return _workerError('Unauthorized: Invalid or missing x-worker-secret', 401);
     }
@@ -159,6 +159,10 @@ function doPost(e) {
     // 活動獨立試算表名冊取消同步 (sync cancel)
     if (action === 'sync_cancel_event_sheet') {
       return _handleSyncCancelEventSheet(json);
+    }
+
+    if (action === 'get_knowledge_base') {
+      return _handleGetKnowledgeBase();
     }
 
     return _workerError('Unsupported POST action: ' + action, 400);
@@ -287,6 +291,25 @@ function _handleDeleteDriveFiles(json) {
   }
 }
 
+var ALLOWED_UPLOAD_FOLDERS = {
+  proofs: true,
+  payments: true,
+  reflections: true,
+  events: true,
+  general: true
+};
+
+var ALLOWED_UPLOAD_MIME_TYPES = {
+  'image/jpeg': true,
+  'image/jpg': true,
+  'image/png': true,
+  'image/webp': true,
+  'image/gif': true
+};
+
+var MAX_UPLOAD_FILES_PER_REQUEST = 10;
+var MAX_UPLOAD_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
+
 function _handleUploadDriveFiles(json) {
   try {
     var files = json.files || [];
@@ -298,19 +321,44 @@ function _handleUploadDriveFiles(json) {
       }];
     }
 
-    var folderType = json.folderType || 'general';
-    var uploadedUrls = [];
+    if (!Array.isArray(files) || files.length === 0) {
+      return _workerError('未提供上傳檔案', 400);
+    }
+    if (files.length > MAX_UPLOAD_FILES_PER_REQUEST) {
+      return _workerError('單次上傳檔案數量超過上限 (' + MAX_UPLOAD_FILES_PER_REQUEST + ')', 400);
+    }
 
-    var targetFolder = _getOrCreateFolder(folderType);
+    var rawFolderType = String(json.folderType || 'general').trim().toLowerCase();
+    if (!ALLOWED_UPLOAD_FOLDERS[rawFolderType]) {
+      return _workerError('不允許的上傳目標資料夾: ' + rawFolderType, 400);
+    }
+
+    var uploadedUrls = [];
+    var targetFolder = _getOrCreateFolder(rawFolderType);
 
     for (var i = 0; i < files.length; i++) {
-      var f = files[i];
-      var name = (f.name || ('upload_' + Date.now() + '_' + i + '.jpg')).replace(/[^a-zA-Z0-9._-]/g, '_');
-      var base64Data = f.base64 || f.base64Data || f.data || '';
-      var mimeType = f.mimeType || f.type || 'image/jpeg';
+      var f = files[i] || {};
+      var name = String(f.name || ('upload_' + Date.now() + '_' + i + '.jpg')).replace(/[^a-zA-Z0-9._-]/g, '_');
+      var base64Data = String(f.base64 || f.base64Data || f.data || '');
+      var mimeType = String(f.mimeType || f.type || 'image/jpeg').trim().toLowerCase();
+
+      var dataUrlMatch = base64Data.match(/^data:([^;]+);base64,/i);
+      if (dataUrlMatch && dataUrlMatch[1]) {
+        mimeType = dataUrlMatch[1].trim().toLowerCase();
+      }
+      if (!ALLOWED_UPLOAD_MIME_TYPES[mimeType]) {
+        return _workerError('僅允許上傳圖片格式 (JPG/PNG/WebP/GIF)', 400);
+      }
 
       if (base64Data) {
-        var decoded = Utilities.base64Decode(base64Data.replace(/^data:.*?;base64,/, ''));
+        var cleanBase64 = base64Data.replace(/^data:.*?;base64,/i, '');
+        if (Math.ceil(cleanBase64.length * 0.75) > MAX_UPLOAD_FILE_BYTES) {
+          return _workerError('檔案大小超過 10MB 上限', 413);
+        }
+        var decoded = Utilities.base64Decode(cleanBase64);
+        if (decoded.length > MAX_UPLOAD_FILE_BYTES) {
+          return _workerError('檔案大小超過 10MB 上限', 413);
+        }
         var blob = Utilities.newBlob(decoded, mimeType, name);
         var createdFile = targetFolder.createFile(blob);
         createdFile.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
@@ -328,7 +376,8 @@ function _handleUploadDriveFiles(json) {
       message: '成功上傳 ' + uploadedUrls.length + ' 個檔案至 Google Drive！'
     });
   } catch (err) {
-    return _workerError('Upload drive files failed: ' + err.toString(), 500);
+    console.error('Upload drive files failed:', err);
+    return _workerError('Upload drive files failed', 500);
   }
 }
 
@@ -418,7 +467,9 @@ function _handleCreateEventSheet(json) {
       initSheet.setFrozenRows(1);
     }
 
-    // 4. 初始化或更新 _CONFIG 工作表
+    // 4. 初始化或更新 _CONFIG 工作表（自動配發單場活動專屬 SHEET_SYNC_TOKEN，不存 service_role 金鑰）
+    var sheetSyncToken = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+    var sheetSyncTokenHash = _sha256Hex(sheetSyncToken);
     var configSheet = newSs.getSheetByName('_CONFIG');
     if (!configSheet) {
       configSheet = newSs.insertSheet('_CONFIG');
@@ -429,6 +480,7 @@ function _handleCreateEventSheet(json) {
     _setOrUpdateConfigRow(configSheet, 'FOLDER_ID', eventFolder.getId());
     _setOrUpdateConfigRow(configSheet, 'CREATED_AT', new Date().toISOString());
     _setOrUpdateConfigRow(configSheet, 'LAST_SYNCED_AT', new Date().toISOString());
+    _setOrUpdateConfigRow(configSheet, 'SHEET_SYNC_TOKEN', sheetSyncToken);
     if (SUPABASE_URL) _setOrUpdateConfigRow(configSheet, 'SUPABASE_URL', SUPABASE_URL);
     configSheet.hideSheet();
 
@@ -439,8 +491,8 @@ function _handleCreateEventSheet(json) {
       importedCount = _importExistingSignupsToSheet(signupSheet, eventId, json.signups, false);
     }
 
-    // 6. 將試算表與資料夾連結回寫至 Supabase events 表
-    _updateSupabaseEventDriveUrls(eventId, eventFolder.getUrl(), newSs.getUrl(), newSs.getId());
+    // 6. 將試算表、資料夾連結與單場同步 Token 雜湊回寫至 Supabase events 表
+    _updateSupabaseEventDriveUrls(eventId, eventFolder.getUrl(), newSs.getUrl(), newSs.getId(), sheetSyncTokenHash);
 
     return _workerSuccess({
       spreadsheet_id: newSs.getId(),
@@ -681,7 +733,17 @@ function _fetchSupabaseMembers(lineUserIds) {
   return map;
 }
 
-function _updateSupabaseEventDriveUrls(eventId, folderUrl, spreadsheetUrl, spreadsheetId) {
+function _sha256Hex(input) {
+  var raw = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(input || ''), Utilities.Charset.UTF_8);
+  var hex = '';
+  for (var i = 0; i < raw.length; i++) {
+    var b = (raw[i] + 256) % 256;
+    hex += (b < 16 ? '0' : '') + b.toString(16);
+  }
+  return hex;
+}
+
+function _updateSupabaseEventDriveUrls(eventId, folderUrl, spreadsheetUrl, spreadsheetId, sheetSyncTokenHash) {
   if (!eventId || !SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) return;
   try {
     var payload = {
@@ -690,6 +752,7 @@ function _updateSupabaseEventDriveUrls(eventId, folderUrl, spreadsheetUrl, sprea
     if (folderUrl) payload.drive_folder_url = folderUrl;
     if (spreadsheetUrl) payload.spreadsheet_url = spreadsheetUrl;
     if (spreadsheetId) payload.spreadsheet_id = spreadsheetId;
+    if (sheetSyncTokenHash) payload.sheet_sync_token_hash = sheetSyncTokenHash;
 
     var url = SUPABASE_URL + '/rest/v1/events?id=eq.' + encodeURIComponent(eventId);
     UrlFetchApp.fetch(url, {
@@ -788,6 +851,19 @@ function _computeTargetValue(h, s, m, i, curVal) {
   return undefined;
 }
 
+function _escapeSheetCell(value) {
+  if (typeof value !== 'string') return value;
+  if (!value) return value;
+  var first = value.charAt(0);
+  if (first === '=' || first === '+' || first === '@' || first === '\t' || first === '\r') {
+    return "'" + value;
+  }
+  if (first === '-' && !/^-\d+(\.\d+)?$/.test(value.trim())) {
+    return "'" + value;
+  }
+  return value;
+}
+
 function _importExistingSignupsToSheet(sheet, eventId, signupsList, clearExisting) {
   try {
     var signups = Array.isArray(signupsList) ? signupsList : _fetchSupabaseSignups(eventId);
@@ -848,8 +924,9 @@ function _importExistingSignupsToSheet(sheet, eventId, signupsList, clearExistin
           var targetVal = _computeTargetValue(h, s, m, matchedRowIdx, sData[matchedRowIdx][c]);
           // 若 targetVal 為 undefined，代表為幹部自訂欄位，保持原值不觸碰
           if (targetVal !== undefined) {
-            if (!_areCellValuesEqual(sData[matchedRowIdx][c], targetVal)) {
-              sData[matchedRowIdx][c] = targetVal;
+            var safeTargetVal = _escapeSheetCell(targetVal);
+            if (!_areCellValuesEqual(sData[matchedRowIdx][c], safeTargetVal)) {
+              sData[matchedRowIdx][c] = safeTargetVal;
               rowChanged = true;
             }
           }
@@ -864,7 +941,7 @@ function _importExistingSignupsToSheet(sheet, eventId, signupsList, clearExistin
         for (var nc = 0; nc < headers.length; nc++) {
           var nh = String(headers[nc]).trim();
           var nTarget = _computeTargetValue(nh, s, m, sData.length - 1 + rowsToAppend.length, '');
-          newRow[nc] = (nTarget !== undefined) ? nTarget : '';
+          newRow[nc] = (nTarget !== undefined) ? _escapeSheetCell(nTarget) : '';
         }
         rowsToAppend.push(newRow);
       }

@@ -244,8 +244,9 @@ export function computeFinanceKpis(items: AdminFinanceItem[]): FinanceKpiSummary
 }
 
 function escapeCsvCell(value: string | number | null | undefined): string {
-  const str = String(value ?? '');
-  return `"${str.replace(/"/g, '""')}"`;
+  const raw = String(value ?? '');
+  const neutralized = /^[=+\-@\t\r]/.test(raw) && !/^-\d+(\.\d+)?$/.test(raw) ? `'${raw}` : raw;
+  return `"${neutralized.replace(/"/g, '""')}"`;
 }
 
 export function buildFinanceCsvContent(

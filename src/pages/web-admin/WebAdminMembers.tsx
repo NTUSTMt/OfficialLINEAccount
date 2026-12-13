@@ -184,9 +184,15 @@ export const WebAdminMembers: React.FC = () => {
       m.emergency_contact_phone || '',
     ]);
 
+    const escapeCsvCell = (value: unknown): string => {
+      const raw = String(value ?? '');
+      const neutralized = /^[=+\-@\t\r]/.test(raw) && !/^-\d+(\.\d+)?$/.test(raw) ? `'${raw}` : raw;
+      return `"${neutralized.replace(/"/g, '""')}"`;
+    };
+
     const csvContent =
       '\uFEFF' +
-      [headers.join(','), ...rows.map((r) => r.map((cell) => `"${cell}"`).join(','))].join('\n');
+      [headers.map(escapeCsvCell).join(','), ...rows.map((r) => r.map(escapeCsvCell).join(','))].join('\n');
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);

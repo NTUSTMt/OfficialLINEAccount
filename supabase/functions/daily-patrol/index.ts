@@ -238,10 +238,32 @@ export async function runDailyPatrol(): Promise<{
   };
 }
 
+function isAuthorizedPatrolRequest(req: Request): boolean {
+  const serviceRoleKey = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "").trim();
+  if (!serviceRoleKey) return false;
+  const authHeader = req.headers.get("authorization") || "";
+  const match = authHeader.match(/^Bearer\s+(.+)$/i);
+  if (!match) return false;
+  const token = match[1].trim();
+  if (token.length !== serviceRoleKey.length) return false;
+  let diff = 0;
+  for (let i = 0; i < token.length; i++) {
+    diff |= token.charCodeAt(i) ^ serviceRoleKey.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 Deno.serve(async (req: Request) => {
   // 支援 GET (pg_cron / HTTP Ping) 與 POST
   if (req.method !== "GET" && req.method !== "POST") {
     return new Response("Method Not Allowed", { status: 405 });
+  }
+
+  if (!isAuthorizedPatrolRequest(req)) {
+    return new Response(
+      JSON.stringify({ status: "error", message: "Unauthorized" }),
+      { status: 401, headers: { "Content-Type": "application/json" } }
+    );
   }
 
   try {

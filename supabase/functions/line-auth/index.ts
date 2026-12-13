@@ -1,8 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { SignJWT } from 'https://deno.land/x/jose@v4.14.4/index.ts';
 
-let activeOrigin: string | null = null;
-
 const DEFAULT_ALLOWED_ORIGINS = [
   'https://equipments-seven.vercel.app',
   'https://official-line-account.vercel.app',
@@ -18,13 +16,12 @@ function isOriginAllowed(origin: string, allowedOrigins: string[]): boolean {
   return false;
 }
 
-function getCorsHeaders(): Record<string, string> {
+function buildCorsHeaders(origin: string): Record<string, string> {
   const envOrigins = (Deno.env.get('ALLOWED_ORIGINS') || '')
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
   const allowedOrigins = envOrigins.length > 0 ? envOrigins : DEFAULT_ALLOWED_ORIGINS;
-  const origin = activeOrigin || '';
   const matchedOrigin = isOriginAllowed(origin, allowedOrigins) ? origin : (allowedOrigins[0] || 'null');
   return {
     'Access-Control-Allow-Origin': matchedOrigin,
@@ -50,7 +47,8 @@ function checkRateLimit(ip: string): boolean {
 }
 
 Deno.serve(async (req: Request) => {
-  activeOrigin = req.headers.get('origin');
+  const reqOrigin = req.headers.get('origin') || '';
+  const getCorsHeaders = () => buildCorsHeaders(reqOrigin);
 
   // 處理 CORS preflight OPTIONS 請求
   if (req.method === 'OPTIONS') {
@@ -58,8 +56,8 @@ Deno.serve(async (req: Request) => {
   }
 
   const clientIp =
+    req.headers.get('cf-connecting-ip')?.trim() ||
     req.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
-    req.headers.get('cf-connecting-ip') ||
     'unknown';
 
   if (!checkRateLimit(clientIp)) {
@@ -90,10 +88,23 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    const channelId =
-      (body.clientId && String(body.clientId).trim()) ||
-      Deno.env.get('LINE_CHANNEL_ID') ||
-      Deno.env.get('LIFF_CHANNEL_ID');
+    const allowedChannelIds = [
+      Deno.env.get('LINE_CHANNEL_ID'),
+      Deno.env.get('LIFF_CHANNEL_ID'),
+    ].map((v) => String(v || '').trim()).filter(Boolean);
+    const requestedClientId = body.clientId ? String(body.clientId).trim() : '';
+    const channelId = requestedClientId && allowedChannelIds.includes(requestedClientId)
+      ? requestedClientId
+      : allowedChannelIds[0] || '';
+    if (requestedClientId && allowedChannelIds.length > 0 && !allowedChannelIds.includes(requestedClientId)) {
+      return new Response(
+        JSON.stringify({ error: 'Invalid LINE clientId' }),
+        {
+          status: 403,
+          headers: { ...getCorsHeaders(), 'Content-Type': 'application/json' },
+        }
+      );
+    }
     if (!channelId) {
       return new Response(
         JSON.stringify({ error: 'Server configuration error: missing LINE_CHANNEL_ID or LIFF_CHANNEL_ID env var' }),

@@ -321,6 +321,7 @@ export const RosterImportModal: React.FC<RosterImportModalProps> = ({
           .update({
             status: finalStatus,
             payment_status: finalPaymentStatus,
+            refund_needed: false,
             notes: combinedNotes,
             cancel_reason: null,
             updated_at: new Date().toISOString()

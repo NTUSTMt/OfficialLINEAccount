@@ -240,8 +240,7 @@ export const fetchEventsFromSupabase = async (): Promise<AdminEvent[] | null> =>
         summary_en,
         itinerary,
         itinerary_en,
-        cover_image_url,
-        line_group_url
+        cover_image_url
       `)
       .order('start_date', { ascending: false });
 
@@ -271,7 +270,7 @@ export const fetchEventsFromSupabase = async (): Promise<AdminEvent[] | null> =>
         fullDesc: row.itinerary || '',
         fullDescEn: row.itinerary_en || '',
         imageUrl: row.cover_image_url || '',
-        lineGroupUrl: row.line_group_url || '',
+        lineGroupUrl: '',
         stats: {
           total: 0,
           accepted: 0,

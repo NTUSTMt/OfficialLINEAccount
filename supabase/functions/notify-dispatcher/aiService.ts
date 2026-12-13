@@ -81,6 +81,13 @@ export async function evaluateApplicantsAi(
   const eventSummary = event.summary || "無簡介";
   const eventItinerary = event.itinerary || "無行程";
 
+  if (!Array.isArray(applicants) || applicants.length === 0) {
+    return { success: false, error: "報名名單為空" };
+  }
+  if (applicants.length > 80) {
+    return { success: false, error: "單次 AI 評估人數上限為 80 人，請分批處理" };
+  }
+
   const prompt = `
 你是一位專業的高山嚮導與登山社審核幹部。請針對下方活動難度與天數，對去識別化的報名者進行體能與登山經驗綜合評估。
 
@@ -111,7 +118,7 @@ ${JSON.stringify(applicants, null, 2)}
 `.trim();
 
   const modelName = Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite";
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
 
   const payload = {
     contents: [{ role: "user", parts: [{ text: prompt }] }],
@@ -127,7 +134,10 @@ ${JSON.stringify(applicants, null, 2)}
 
     const res = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
       body: JSON.stringify(payload),
       signal: controller.signal,
     });
@@ -193,6 +203,10 @@ export async function translateEventAi(
     };
   }
 
+  const boundedTitle = titleZh.slice(0, 200);
+  const boundedSummary = summaryZh.slice(0, 3000);
+  const boundedItinerary = itineraryZh.slice(0, 8000);
+
   const prompt = `
 你是一位專業的戶外與登山文案翻譯專家。請將以下登山活動的中文資訊翻譯為自然流暢且結構嚴謹的英文。
 
@@ -213,13 +227,13 @@ export async function translateEventAi(
 }
 
 【中文來源內容】：
-- 標題：${titleZh}
-- 簡介：${summaryZh}
-- 行程：${itineraryZh}
+- 標題：${boundedTitle}
+- 簡介：${boundedSummary}
+- 行程：${boundedItinerary}
 `.trim();
 
   const modelName = Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite";
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
 
   const payload = {
     contents: [{ role: "user", parts: [{ text: prompt }] }],
@@ -235,7 +249,10 @@ export async function translateEventAi(
 
     const res = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
       body: JSON.stringify(payload),
       signal: controller.signal,
     });

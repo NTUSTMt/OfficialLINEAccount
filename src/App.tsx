@@ -36,32 +36,7 @@ const WebAdminMembers = lazy(() => import('./pages/web-admin/WebAdminMembers').t
 const WebAdminFinance = lazy(() => import('./pages/web-admin/WebAdminFinance').then(m => ({ default: m.WebAdminFinance })));
 const WebAdminInventory = lazy(() => import('./pages/web-admin/WebAdminInventory').then(m => ({ default: m.WebAdminInventory })));
 const WebAdminSchedule = lazy(() => import('./pages/web-admin/WebAdminSchedule').then(m => ({ default: m.WebAdminSchedule })));
-
-function ExternalBrowserBlockScreen() {
-  return (
-    <div style={{
-      display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-      minHeight: '100vh', backgroundColor: '#f8fafc', padding: '24px', textAlign: 'center'
-    }}>
-      <AlertCircle size={64} color="#ef4444" style={{ marginBottom: '16px' }} />
-      <h2 style={{ color: '#1e293b', marginBottom: '12px', fontSize: '20px', fontWeight: 'bold' }}>請使用 LINE 官方帳號開啟</h2>
-      <p style={{ color: '#64748b', marginBottom: '24px', fontSize: '15px', lineHeight: '1.6', maxWidth: '320px' }}>
-        本系統為台科登山社 LINE 官方帳號專用系統，為確保您的操作與資料安全，請由手機 LINE 官方帳號圖文選單開啟。
-      </p>
-      <a 
-        href="line://" 
-        style={{
-          display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-          backgroundColor: '#06c755', color: '#fff', fontWeight: 'bold', padding: '12px 24px',
-          borderRadius: '8px', textDecoration: 'none', fontSize: '16px',
-          boxShadow: '0 4px 6px -1px rgba(6, 199, 85, 0.2)'
-        }}
-      >
-        開啟 LINE
-      </a>
-    </div>
-  );
-}
+const WebAdminWebsite = lazy(() => import('./pages/web-admin/WebAdminWebsite').then(m => ({ default: m.WebAdminWebsite })));
 
 
 // 解析 LIFF 傳入的初始路徑 (解決 liff.state 傳參導致重定向遺失的問題)
@@ -710,6 +685,7 @@ function AppContent({ liffInit }: { liffInit: LiffInitState }) {
             <Route path="finance" element={<WebAdminFinance />} />
             <Route path="inventory" element={<WebAdminInventory />} />
             <Route path="schedule" element={<WebAdminSchedule />} />
+            <Route path="website" element={<WebAdminWebsite />} />
           </Route>
           {/* 萬用路由：避免 any 其他路徑或 LIFF 狀態字串導致白畫面 */}
           <Route path="*" element={<Navigate to="/borrow" replace />} />
@@ -720,7 +696,6 @@ function AppContent({ liffInit }: { liffInit: LiffInitState }) {
 }
 
 function App() {
-  const [isBlocked, setIsBlocked] = useState(false);
   const [liffInit, setLiffInit] = useState<LiffInitState>({
     loading: true,
     error: null,
@@ -762,12 +737,6 @@ function App() {
         }
 
         await liff.init({ liffId });
-
-        if (!liff.isInClient() && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
-          setIsBlocked(true);
-          setLiffInit({ loading: false, error: null, userId: '', displayName: '', pictureUrl: '', jwtReady: false });
-          return;
-        }
 
         let userId = 'TEST_USER_ID';
         let displayName = '山友';
@@ -837,8 +806,9 @@ function App() {
             })();
           }
         } else {
-          // 若在 LINE 內部但未登入，且非 /confirm-payment，強制導向 LINE 登入
-          if (liff.isInClient() && !path.includes('/confirm-payment') && !statePath.includes('/confirm-payment')) {
+          // 開放跨裝置與外部瀏覽器使用：非本地測試且未登入時，導向網頁版 LINE Login（不消耗 LINE 訊息額度）
+          const isLocalDev = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+          if (!isLocalDev && !path.includes('/confirm-payment') && !statePath.includes('/confirm-payment') && !path.includes('/admin-web')) {
             liff.login({ redirectUri: window.location.href });
             return; // 登入會跳轉，直接 return
           }
@@ -853,10 +823,6 @@ function App() {
 
     initializeLiff();
   }, []);
-
-  if (isBlocked) {
-    return <ExternalBrowserBlockScreen />;
-  }
 
   return (
     <BrowserRouter>

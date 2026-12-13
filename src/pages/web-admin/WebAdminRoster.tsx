@@ -715,16 +715,37 @@ export const WebAdminRoster: React.FC = () => {
     setLoadingEvents(true);
     setErrorMsg(null);
     try {
-      const { data, error } = await client
-        .from('events')
-        .select('id, title, start_date, end_date, status, spreadsheet_url, spreadsheet_id, drive_folder_url, line_group_url')
-        .order('start_date', { ascending: false });
+      const [eventsRes, adminEventsRes] = await Promise.all([
+        client
+          .from('events')
+          .select('id, title, start_date, end_date, status')
+          .order('start_date', { ascending: false }),
+        client.rpc('get_admin_events_rpc', {
+          p_officer_line_user_id: session.userId,
+        }),
+      ]);
 
-      if (error) {
-        throw new Error(`[讀取活動列表失敗]: ${error.message} (代碼: ${error.code || 'UNKNOWN'})`);
+      if (eventsRes.error) {
+        throw new Error(`[讀取活動列表失敗]: ${eventsRes.error.message} (代碼: ${eventsRes.error.code || 'UNKNOWN'})`);
       }
 
-      const list = (data || []) as EventItem[];
+      const internalUrlMap = new Map<string, any>();
+      if (!adminEventsRes.error && Array.isArray(adminEventsRes.data?.events)) {
+        adminEventsRes.data.events.forEach((ae: any) => {
+          if (ae?.id) internalUrlMap.set(ae.id, ae);
+        });
+      }
+
+      const list: EventItem[] = (eventsRes.data || []).map((e: any) => {
+        const ae = internalUrlMap.get(e.id);
+        return {
+          ...e,
+          spreadsheet_url: ae?.spreadsheetUrl || '',
+          spreadsheet_id: ae?.spreadsheetId || '',
+          drive_folder_url: ae?.driveFolderUrl || '',
+          line_group_url: ae?.lineGroupUrl || '',
+        };
+      });
       setEvents(list);
 
       const paramEventId = searchParams.get('eventId');
@@ -925,17 +946,23 @@ export const WebAdminRoster: React.FC = () => {
 
     try {
       const targetSignup = signups.find((s) => s.id === signupId);
-      const { error } = await client
-        .from('event_signups')
-        .update({ status: newStatus })
-        .eq('id', signupId);
+      const { data: rpcData, error } = await client.rpc('update_signup_status_rpc', {
+        p_officer_line_user_id: session.userId,
+        p_event_id: selectedEventId,
+        p_signup_id: signupId,
+        p_review_result: newStatus,
+      });
 
       if (error) {
         throw new Error(`[更新審核狀態失敗]: ${error.message} (代碼: ${error.code || 'UNKNOWN'})`);
       }
+      if (rpcData && rpcData.status === 'error') {
+        throw new Error(`[更新審核狀態失敗]: ${rpcData.message || '狀態更新失敗'}`);
+      }
 
+      const resolvedStatus = rpcData?.newStatus || newStatus;
       setSignups((prev) =>
-        prev.map((s) => (s.id === signupId ? { ...s, status: newStatus } : s))
+        prev.map((s) => (s.id === signupId ? { ...s, status: resolvedStatus } : s))
       );
 
       await logWebAuditAction(
@@ -947,7 +974,7 @@ export const WebAdminRoster: React.FC = () => {
         {
           eventId: selectedEventId,
           oldStatus: targetSignup?.status,
-          newStatus,
+          newStatus: resolvedStatus,
           applicantName: targetSignup?.members?.name || targetSignup?.name,
         }
       );
@@ -967,18 +994,34 @@ export const WebAdminRoster: React.FC = () => {
 
     try {
       const ids = Array.from(selectedSignupIds);
-      const { error } = await client
-        .from('event_signups')
-        .update({ status: targetStatus })
-        .in('id', ids);
+      const updatedMap = new Map<string, string>();
+      const failedMsgs: string[] = [];
 
-      if (error) {
-        throw new Error(`[批次更新審核狀態失敗]: ${error.message} (代碼: ${error.code || 'UNKNOWN'})`);
+      for (const id of ids) {
+        const { data: rpcData, error } = await client.rpc('update_signup_status_rpc', {
+          p_officer_line_user_id: session.userId,
+          p_event_id: selectedEventId,
+          p_signup_id: id,
+          p_review_result: targetStatus,
+        });
+        if (error) {
+          failedMsgs.push(`${id}: ${error.message}`);
+        } else if (rpcData && rpcData.status === 'error') {
+          failedMsgs.push(`${id}: ${rpcData.message || '更新失敗'}`);
+        } else {
+          updatedMap.set(id, rpcData?.newStatus || targetStatus);
+        }
       }
 
-      setSignups((prev) =>
-        prev.map((s) => (selectedSignupIds.has(s.id) ? { ...s, status: targetStatus } : s))
-      );
+      if (updatedMap.size > 0) {
+        setSignups((prev) =>
+          prev.map((s) => (updatedMap.has(s.id) ? { ...s, status: updatedMap.get(s.id)! } : s))
+        );
+      }
+
+      if (failedMsgs.length > 0) {
+        throw new Error(`[部分批次更新失敗]: ${failedMsgs.join('; ')}`);
+      }
 
       await logWebAuditAction(
         client,
@@ -988,9 +1031,9 @@ export const WebAdminRoster: React.FC = () => {
         undefined,
         {
           eventId: selectedEventId,
-          count: ids.length,
+          count: updatedMap.size,
           targetStatus,
-          signupIds: ids,
+          signupIds: Array.from(updatedMap.keys()),
         }
       );
 
@@ -1338,16 +1381,17 @@ export const WebAdminRoster: React.FC = () => {
           // 自癒機制：因 GAS 302 重導向可能觸發 Failed to fetch，但雲端實際上已成功建立並寫入 Supabase
           // 等待短暫時間後向 Supabase 查詢最新 events 紀錄
           await new Promise((r) => setTimeout(r, 1200));
-          const { data: latestEvent } = await client
-            .from('events')
-            .select('spreadsheet_url, spreadsheet_id, drive_folder_url')
-            .eq('id', selectedEventId)
-            .maybeSingle();
+          const { data: adminEventsData } = await client.rpc('get_admin_events_rpc', {
+            p_officer_line_user_id: session.userId,
+          });
+          const latestEvent = Array.isArray(adminEventsData?.events)
+            ? adminEventsData.events.find((ae: any) => ae?.id === selectedEventId)
+            : null;
 
-          if (latestEvent && latestEvent.spreadsheet_url) {
-            targetSpreadsheetUrl = latestEvent.spreadsheet_url;
-            targetSpreadsheetId = latestEvent.spreadsheet_id || '';
-            targetDriveFolderUrl = latestEvent.drive_folder_url || '';
+          if (latestEvent && latestEvent.spreadsheetUrl) {
+            targetSpreadsheetUrl = latestEvent.spreadsheetUrl;
+            targetSpreadsheetId = latestEvent.spreadsheetId || '';
+            targetDriveFolderUrl = latestEvent.driveFolderUrl || '';
           } else {
             throw new Error(`[建立試算表連線失敗]: ${fetchErr.message || String(fetchErr)}`);
           }

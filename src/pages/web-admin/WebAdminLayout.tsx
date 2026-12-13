@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { NavLink, useNavigate, Outlet } from 'react-router-dom';
-import { Mountain, LogOut, Calendar, Users, CreditCard, Package, RefreshCw, ClipboardList, Layers, CalendarDays } from 'lucide-react';
+import { Mountain, LogOut, Calendar, Users, CreditCard, Package, RefreshCw, ClipboardList, Layers, CalendarDays, Globe } from 'lucide-react';
 import { getWebSession, webLogout, type WebAuthSession } from '../../utils/webAuth';
 import { setSupabaseAuthToken } from '../../utils/supabaseClient';
 import './webAdmin.css';
@@ -108,6 +108,14 @@ export const WebAdminLayout: React.FC = () => {
             >
               <Package size={16} />
               <span>裝備庫存</span>
+            </NavLink>
+
+            <NavLink
+              to="/admin-web/website"
+              className={({ isActive }) => `web-admin-nav-item ${isActive ? 'active' : ''}`}
+            >
+              <Globe size={16} />
+              <span>官網管理</span>
             </NavLink>
           </nav>
         </div>

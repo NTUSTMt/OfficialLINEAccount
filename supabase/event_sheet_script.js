@@ -5,51 +5,73 @@
 // ==============================================================================
 
 /**
- * 安全取得 Supabase 連線參數 (優先由 Script Properties 讀取，次由 _CONFIG 工作表讀取)
+ * 集中式後端模式：活動試算表不再保存 SUPABASE_SERVICE_ROLE_KEY 或 LINE Bot Token
+ * 建表時由 gas_worker.js 自動於 _CONFIG 寫入 EVENT_ID、SUPABASE_URL 與單場專屬 SHEET_SYNC_TOKEN
  */
-/**
- * 安全取得 Supabase 連線參數 (優先由 Script Properties 讀取，次由 _CONFIG 工作表讀取並自動雙向快取)
- */
-function getSupabaseConfig() {
+function getEventInfo() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var cfgSheet = ss ? ss.getSheetByName("_CONFIG") : null;
   var props = PropertiesService.getScriptProperties();
-  var url = props.getProperty("SUPABASE_URL") || "";
-  var key = props.getProperty("SUPABASE_SERVICE_ROLE_KEY") || props.getProperty("SUPABASE_ANON_KEY") || "";
+  var eventId = "";
+  var eventName = "";
+  var supabaseUrl = props.getProperty("SUPABASE_URL") || "";
+  var sheetToken = props.getProperty("SHEET_SYNC_TOKEN") || "";
 
-  if (!url || !key) {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var cfgSheet = ss ? ss.getSheetByName("_CONFIG") : null;
-    if (cfgSheet) {
-      var data = cfgSheet.getDataRange().getValues();
-      for (var i = 0; i < data.length; i++) {
-        var k = String(data[i][0]).trim().toUpperCase();
-        var v = String(data[i][1]).trim();
-        // 彈性相容 SUPABASE_URL 與 SUPABASE_UR
-        if ((k === "SUPABASE_URL" || k === "SUPABASE_UR" || k.indexOf("SUPABASE_URL") === 0) && !url) {
-          url = v;
-        }
-        // 彈性相容 SUPABASE_SERVICE_ROLE_KEY, SUPABASE_SE, SERVICE_ROLE_KEY 等
-        if ((k === "SUPABASE_SERVICE_ROLE_KEY" || k === "SUPABASE_SE" || k.includes("SERVICE_ROLE") || k.includes("SERVICE_KEY") || k === "SUPABASE_ANON_KEY") && !key) {
-          key = v;
-        }
-      }
+  if (cfgSheet) {
+    var data = cfgSheet.getDataRange().getValues();
+    for (var i = 0; i < data.length; i++) {
+      var k = String(data[i][0]).trim();
+      var v = String(data[i][1]).trim();
+      if (k === "EVENT_ID") eventId = v;
+      if (k === "EVENT_NAME") eventName = v;
+      if ((k === "SUPABASE_URL" || k === "SUPABASE_UR") && !supabaseUrl) supabaseUrl = v;
+      if (k === "SHEET_SYNC_TOKEN" && !sheetToken) sheetToken = v;
     }
   }
 
-  // 自動自癒快取至當前專案之 Script Properties 中，避免重複查詢工作表
-  if (url && key) {
-    try {
-      var curUrl = props.getProperty("SUPABASE_URL");
-      var curKey = props.getProperty("SUPABASE_SERVICE_ROLE_KEY");
-      if (!curUrl || !curKey) {
-        props.setProperties({
-          "SUPABASE_URL": url,
-          "SUPABASE_SERVICE_ROLE_KEY": key
-        });
-      }
-    } catch (cacheErr) { }
+  return {
+    eventId: eventId,
+    eventName: eventName || eventId,
+    supabaseUrl: supabaseUrl.replace(/\/+$/, ""),
+    sheetToken: sheetToken
+  };
+}
+
+function _callSheetBackend(action, extraPayload) {
+  var info = getEventInfo();
+  if (!info.eventId) {
+    return { ok: false, status: 400, data: { error: "找不到活動編號 (_CONFIG 缺少 EVENT_ID)" } };
+  }
+  if (!info.supabaseUrl) {
+    return { ok: false, status: 400, data: { error: "找不到 SUPABASE_URL (_CONFIG 缺少 SUPABASE_URL)" } };
+  }
+  if (!info.sheetToken) {
+    return { ok: false, status: 401, data: { error: "找不到單場同步憑證 (_CONFIG 缺少 SHEET_SYNC_TOKEN)，請透過後台重新建立活動試算表。" } };
   }
 
-  return { url: url, key: key };
+  var url = info.supabaseUrl + "/functions/v1/notify-dispatcher";
+  var body = Object.assign({
+    action: action,
+    eventId: info.eventId,
+    sheetToken: info.sheetToken
+  }, extraPayload || {});
+
+  var res = UrlFetchApp.fetch(url, {
+    method: "post",
+    contentType: "application/json",
+    payload: JSON.stringify(body),
+    muteHttpExceptions: true
+  });
+
+  var code = res.getResponseCode();
+  var text = res.getContentText();
+  var parsed = {};
+  try {
+    parsed = JSON.parse(text);
+  } catch (e) {
+    parsed = { error: text };
+  }
+  return { ok: (code >= 200 && code < 300), status: code, data: parsed };
 }
 
 /**
@@ -63,7 +85,7 @@ function onOpen() {
       .addSeparator()
       .addItem("📢 一鍵推播正備取錄取通知", "sendAdmissionNotifications")
       .addSeparator()
-      .addItem("⚙️ 設定 / 檢視 Supabase 連線參數", "setupSupabaseConfigUI")
+      .addItem("⚙️ 檢視同步連線狀態", "setupSupabaseConfigUI")
       .addToUi();
   } catch (e) {
     console.warn("無法取得 UI (可能在無 UI 環境中執行):", e);
@@ -71,37 +93,20 @@ function onOpen() {
 }
 
 /**
- * 提供彈窗讓幹部可直接在試算表設定/檢視 Supabase 連線參數
+ * 檢視目前試算表單場連線狀態 (不再要求填入 service_role 金鑰)
  */
 function setupSupabaseConfigUI() {
   var ui = SpreadsheetApp.getUi();
-  var cfg = getSupabaseConfig();
-  var promptUrl = ui.prompt("⚙️ 設定 Supabase 連線", "目前 SUPABASE_URL: " + (cfg.url ? cfg.url : "未設定") + "\n\n請輸入 SUPABASE_URL (若不修改請按確定)：", ui.ButtonSet.OK_CANCEL);
-  if (promptUrl.getSelectedButton() !== ui.Button.OK) return;
-  var newUrl = promptUrl.getResponseText().trim() || cfg.url;
-
-  var promptKey = ui.prompt("⚙️ 設定 Supabase 連線", "請輸入 SUPABASE_SERVICE_ROLE_KEY (secret 管理員金鑰)：", ui.ButtonSet.OK_CANCEL);
-  if (promptKey.getSelectedButton() !== ui.Button.OK) return;
-  var newKey = promptKey.getResponseText().trim() || cfg.key;
-
-  if (newUrl && newKey) {
-    PropertiesService.getScriptProperties().setProperties({
-      "SUPABASE_URL": newUrl,
-      "SUPABASE_SERVICE_ROLE_KEY": newKey
-    });
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var cfgSheet = ss.getSheetByName("_CONFIG");
-    if (!cfgSheet) {
-      cfgSheet = ss.insertSheet("_CONFIG");
-      cfgSheet.appendRow(["KEY", "VALUE"]);
-    }
-    _setOrUpdateConfigRow(cfgSheet, "SUPABASE_URL", newUrl);
-    _setOrUpdateConfigRow(cfgSheet, "SUPABASE_SERVICE_ROLE_KEY", newKey);
-    cfgSheet.hideSheet();
-    ui.alert("✅ 成功！Supabase 連線已儲存並快取至 Script Properties 與 _CONFIG。");
-  } else {
-    ui.alert("⚠️ 設定未儲存：URL 或金鑰不得為空。");
-  }
+  var info = getEventInfo();
+  var tokenStatus = info.sheetToken ? "已自動配發 (" + info.sheetToken.slice(0, 6) + "...)" : "未設定";
+  ui.alert(
+    "活動試算表連線狀態",
+    "活動編號 (EVENT_ID): " + (info.eventId || "未設定") +
+    "\n後端網址 (SUPABASE_URL): " + (info.supabaseUrl || "未設定") +
+    "\n單場同步憑證 (SHEET_SYNC_TOKEN): " + tokenStatus +
+    "\n\n安全說明：本試算表不儲存 SUPABASE_SERVICE_ROLE_KEY 或 LINE Bot Token，所有讀寫與推播皆透過後端集中代理驗證執行。",
+    ui.ButtonSet.OK
+  );
 }
 
 /**
@@ -115,34 +120,6 @@ function openDiffSidebar() {
 }
 
 /**
- * 讀取此試算表的活動編號 (Event ID) 與活動名稱 (Event Name)
- */
-function getEventInfo() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var cfgSheet = ss.getSheetByName("_CONFIG");
-  var eventId = "";
-  var eventName = "";
-  var botToken = "";
-
-  if (cfgSheet) {
-    var data = cfgSheet.getDataRange().getValues();
-    for (var i = 0; i < data.length; i++) {
-      var k = String(data[i][0]).trim();
-      var v = String(data[i][1]).trim();
-      if (k === "EVENT_ID") eventId = v;
-      if (k === "EVENT_NAME") eventName = v;
-      if (k === "MEMBER_BOT_TOKEN" || k === "LINE_BOT_TOKEN") botToken = v;
-    }
-  }
-
-  return {
-    eventId: eventId,
-    eventName: eventName || eventId,
-    botToken: botToken
-  };
-}
-
-/**
  * 取得比對差異清單 (由側邊欄前端呼叫)
  * 支援 22 個標準欄位智慧檢索，僅比對具備有效專屬碼之隊員列，自動忽略雜項備註列
  */
@@ -152,10 +129,8 @@ function getSignupsDiff() {
   if (!eventId) {
     return { status: "error", message: "找不到活動編號 (_CONFIG 缺少 EVENT_ID)" };
   }
-
-  var sbConfig = getSupabaseConfig();
-  if (!sbConfig.url || !sbConfig.key) {
-    return { status: "error", message: "未設定 SUPABASE_URL 或金鑰！請至 Apps Script 的「專案設定 ➔ 指令碼屬性 (Script Properties)」新增 SUPABASE_URL 與 SUPABASE_SERVICE_ROLE_KEY。" };
+  if (!info.supabaseUrl || !info.sheetToken) {
+    return { status: "error", message: "找不到 SUPABASE_URL 或 SHEET_SYNC_TOKEN！請確認此活動試算表係由系統自動建立。" };
   }
 
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -242,32 +217,16 @@ function getSignupsDiff() {
     };
   }
 
-  // 2. 向 Supabase 查詢最新資料
-  var sbUrl = sbConfig.url;
-  var sbKey = sbConfig.key;
-
-  var fetchUrl = sbUrl + "/rest/v1/event_signups?event_id=eq." + encodeURIComponent(eventId) + "&select=id,status,notes,line_user_id,members(name,gender,line_id,email,phone,address,birthday,id_card,emergency_contact_name,emergency_contact_phone,emergency_contact_address,emergency_contact_rel,outdoor_experience,fitness_desc,want_to_say,is_official_member)";
-  var res = UrlFetchApp.fetch(fetchUrl, {
-    method: "get",
-    headers: {
-      "apikey": sbKey,
-      "Authorization": "Bearer " + sbKey
-    },
-    muteHttpExceptions: true
-  });
-
-  if (res.getResponseCode() !== 200) {
-    var errText = res.getContentText();
-    if (errText.includes("42501") || errText.includes("permission denied")) {
-      return {
-        status: "error",
-        message: "❌ Supabase 連線失敗 (權限不足 42501)：您目前使用的是 anon (公開訪客) 金鑰，無法讀取報名個資！\n請至 Supabase 後台 Project Settings ➔ API 複製「service_role (secret)」超級管理員金鑰，並透過頂部選單「⚙️ 設定 / 檢視 Supabase 連線參數」更新。"
-      };
-    }
-    return { status: "error", message: "Supabase 連線失敗：" + errText };
+  // 2. 透過集中後端 API 查詢本活動最新報名資料 (使用單場專屬 SHEET_SYNC_TOKEN)
+  var backendRes = _callSheetBackend("event_sheet_fetch_signups", {});
+  if (!backendRes.ok) {
+    return {
+      status: "error",
+      message: "後端讀取失敗 (" + backendRes.status + ")：" + (backendRes.data.error || backendRes.data.message || "未知錯誤")
+    };
   }
 
-  var sbSignups = JSON.parse(res.getContentText());
+  var sbSignups = backendRes.data.signups || [];
   var sbMap = {};
   for (var s = 0; s < sbSignups.length; s++) {
     var sbItem = sbSignups[s];
@@ -363,78 +322,23 @@ function commitDiffsToSupabase(diffsToCommit) {
     return { success: true, count: 0, message: "無待更新項目" };
   }
 
-  var sbConfig = getSupabaseConfig();
-  var sbUrl = sbConfig.url;
-  var sbKey = sbConfig.key;
-
-  var updatedCount = 0;
-  for (var i = 0; i < diffsToCommit.length; i++) {
-    var diff = diffsToCommit[i];
-    var code = diff.code;
-    var full = diff.fullData || {};
-
-    // 1. 更新 event_signups 表
-    var updatePayload = {};
-    if (full.status) updatePayload.status = full.status;
-    if (full.notes !== undefined) updatePayload.notes = full.notes;
-    if (full.name) updatePayload.name = full.name;
-
-    var patchUrl = sbUrl + "/rest/v1/event_signups?id=eq." + encodeURIComponent(code);
-    UrlFetchApp.fetch(patchUrl, {
-      method: "patch",
-      contentType: "application/json",
-      headers: {
-        "apikey": sbKey,
-        "Authorization": "Bearer " + sbKey
-      },
-      payload: JSON.stringify(updatePayload),
-      muteHttpExceptions: true
-    });
-
-    // 2. 若有異動隊員個資，連帶更新 members 表
-    if (full.userId) {
-      var memberPayload = {};
-      if (full.name) memberPayload.name = full.name;
-      if (full.gender) memberPayload.gender = full.gender;
-      if (full.lineId) memberPayload.line_id = full.lineId;
-      if (full.email) memberPayload.email = full.email;
-      if (full.phone) memberPayload.phone = full.phone;
-      if (full.address) memberPayload.address = full.address;
-      if (full.birthday) memberPayload.birthday = full.birthday;
-      if (full.idNumber) memberPayload.id_card = full.idNumber;
-      if (full.emerName) memberPayload.emergency_contact_name = full.emerName;
-      if (full.emerPhone) memberPayload.emergency_contact_phone = full.emerPhone;
-      if (full.emerAddr) memberPayload.emergency_contact_address = full.emerAddr;
-      if (full.emerRel) memberPayload.emergency_contact_rel = full.emerRel;
-      if (full.exp) memberPayload.outdoor_experience = full.exp;
-      if (full.fitness) memberPayload.fitness_desc = full.fitness;
-      if (full.wantToSay !== undefined) memberPayload.want_to_say = full.wantToSay;
-
-      if (Object.keys(memberPayload).length > 0) {
-        var mUrl = sbUrl + "/rest/v1/members?line_user_id=eq." + encodeURIComponent(full.userId);
-        UrlFetchApp.fetch(mUrl, {
-          method: "patch",
-          contentType: "application/json",
-          headers: {
-            "apikey": sbKey,
-            "Authorization": "Bearer " + sbKey
-          },
-          payload: JSON.stringify(memberPayload),
-          muteHttpExceptions: true
-        });
-      }
-    }
-
-    updatedCount++;
+  var backendRes = _callSheetBackend("event_sheet_commit_diffs", { diffs: diffsToCommit });
+  if (!backendRes.ok) {
+    return {
+      success: false,
+      count: 0,
+      message: "後端同步失敗 (" + backendRes.status + ")：" + (backendRes.data.error || backendRes.data.message || "未知錯誤")
+    };
   }
 
+  var updatedCount = backendRes.data.count || 0;
   // 純試算表內部提示，絕不發送 LINE 訊息
   SpreadsheetApp.getActiveSpreadsheet().toast("已成功同步 " + updatedCount + " 筆紀錄至 Supabase！", "✅ 同步成功", 5);
 
   return {
     success: true,
     count: updatedCount,
-    message: "已成功同步 " + updatedCount + " 筆資料至 Supabase 資料庫！"
+    message: backendRes.data.message || ("已成功同步 " + updatedCount + " 筆資料至 Supabase 資料庫！")
   };
 }
 
@@ -531,21 +435,29 @@ function sendAdmissionNotifications() {
     return;
   }
 
-  // 3. 取得 LINE Bot Token (優先由 ScriptProperties 讀取，亦可由 _CONFIG 讀取)
-  var props = PropertiesService.getScriptProperties();
-  var botToken = props.getProperty("MEMBER_BOT_TOKEN") || props.getProperty("LINE_BOT_TOKEN") || info.botToken;
+  // 3. 透過集中後端 API 發送錄取通知 (不再於試算表存放 LINE Bot Token)
+  var notifyRes = _callSheetBackend("event_sheet_send_admissions", {
+    eventName: eventName,
+    candidates: candidates.map(function (c) {
+      return { code: c.code, name: c.name, status: c.status };
+    })
+  });
 
-  if (!botToken) {
-    ui.alert("缺少 LINE Token", "未設定 LINE Bot Token！請至專案設定 (Script Properties) 新增 MEMBER_BOT_TOKEN，或於 _CONFIG 表填入 LINE_BOT_TOKEN。", ui.ButtonSet.OK);
+  if (!notifyRes.ok) {
+    ui.alert("推播失敗", "後端通知失敗 (" + notifyRes.status + ")：" + (notifyRes.data.error || notifyRes.data.message || "未知錯誤"), ui.ButtonSet.OK);
     return;
   }
 
-  // 4. 逐筆推播精美 Flex Message
+  var sentIdMap = {};
+  var sentIds = notifyRes.data.sentIds || [];
+  for (var s = 0; s < sentIds.length; s++) {
+    sentIdMap[sentIds[s]] = true;
+  }
+
   var sentCount = 0;
   for (var i = 0; i < candidates.length; i++) {
     var c = candidates[i];
-    var ok = _pushAdmissionFlex(botToken, c.uid, c.name, eventName, c.status, c.isAccepted, eventId);
-    if (ok) {
+    if (sentIdMap[c.code]) {
       if (notifyCol > -1) {
         sheet.getRange(c.rowIdx, notifyCol + 1).setValue("已通知");
       }

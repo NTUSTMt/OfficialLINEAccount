@@ -116,7 +116,7 @@ async function sendEventDetail(
     .eq("id", eventId.trim())
     .maybeSingle();
 
-  if (error || !event) {
+  if (error || !event || (event.status === "草稿 Draft" && !(await isUserOfficer(userId)))) {
     await replyMessage(replyToken, [{
       type: "text",
       text: render(messages.signupEventNotFound(), prefLang),
@@ -420,14 +420,34 @@ async function handleConfirmWaitlist(
     ? (prefLang === "en" ? (event.title_en || event.title || "Event") : (event.title || "活動"))
     : (prefLang === "en" ? "Event" : "活動");
 
+  const { data: currentSignup } = await client
+    .from("event_signups")
+    .select("id,status")
+    .eq("line_user_id", userId)
+    .eq("event_id", eventId)
+    .maybeSingle();
+
+  if (!currentSignup || String(currentSignup.status || "") !== "備取 Waitlisted") {
+    const altText = prefLang === "en" ? "Action Not Allowed" : "無法確認備取意願";
+    const reason = prefLang === "en"
+      ? "Only waitlisted signups can confirm waitlist interest."
+      : "僅限目前狀態為「備取 Waitlisted」的報名紀錄可確認遞補意願";
+    await replyMessage(replyToken, [{
+      type: "flex",
+      altText,
+      contents: buildWaitlistFailedFlex(reason, prefLang),
+    }]);
+    return;
+  }
+
   const { error } = await client
     .from("event_signups")
     .update({
       status: "備取（有意願）Waitlisted (Interested)",
       updated_at: new Date().toISOString(),
     })
-    .eq("line_user_id", userId)
-    .eq("event_id", eventId);
+    .eq("id", currentSignup.id)
+    .eq("status", "備取 Waitlisted");
 
   if (error) {
     const altText = prefLang === "en" ? "Registration Failed" : "登記失敗";
@@ -659,7 +679,7 @@ async function handleTextMessage(
     cleanText.includes("社務總覽")
   ) {
     const isOfficer = await isUserOfficer(userId);
-    if (isOfficer) {
+    if (isOfficer && (!isGroup || isAdminGroup)) {
       const items = await fetchUnsentAdminDigest(50);
       if (items.length === 0) {
         await replyMessage(replyToken, [{

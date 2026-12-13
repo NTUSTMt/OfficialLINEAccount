@@ -2,6 +2,22 @@
 
 所有本專案的重要異動皆會記錄於本文件。
 
+## [0.1.356] - 2026-12-07
+
+### Fixed
+- 新增並套用 `supabase/migrations/20261207_fix_save_reflection_rpc.sql`，修正 `bvyyuobmizfrosbgcqbu` 線上函式 `public.save_reflection_rpc` 欄位名稱 (`difficulty_rating`、`beauty_rating`、`name`) 與 `ON CONFLICT (event_id, line_user_id)` 條件，打通官網與 LINE LIFF 共用 `public.reflections` 的雙向同步寫入。
+
+## [0.1.355] - 2026-12-06
+
+### Added
+- 新增幹部網頁版「官網管理」工作站 (`/admin-web/website`)，整合 `@measured/puck` 視覺化積木編輯器、無程式碼 `cms_config` 文案／公告表單、社團足跡圖釘管理與許願牆狀態管理。
+- 新增 `supabase/functions/website-cms-proxy` Edge Function（含 `verify_officer` 模式與 `audit_logs` 記錄），支援官網專案 `website-cms-writer` 進行零金鑰複製之跨專案幹部身分核驗。
+- 漸進引入 Tailwind CSS v4（僅載入 `theme.css` 與 `utilities.css`，不載入 `preflight.css`）與 `src/styles/tailwind-cms.css`。
+- 新增 Stage 1～4 自動化回歸測試（`test/180`～`test/183`）。
+
+### Changed
+- 開放 `src/App.tsx` 外部瀏覽器透過網頁版 LINE Login 使用社員服務（移除外部瀏覽器封鎖畫面，且維持 `liff.isInClient()` 防護不消耗 LINE Push 額度）。
+
 ## [0.1.354] - 2026-12-06
 
 ### Changed
