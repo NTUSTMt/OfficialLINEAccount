@@ -95,7 +95,7 @@ describe('107. 惡意檔案上傳防禦與儲存型 XSS 阻絕測試 (File Uploa
       'src/pages/Register.tsx',
       'src/pages/Payment.tsx',
       'src/pages/Achievements.tsx',
-      'src/pages/web-admin/WebAdminEvents.tsx',
+      'src/components/admin/WebAdminEventModal.tsx',
       'src/pages/web-admin/WebAdminInventory.tsx',
       'src/pages/AdminEvents.tsx',
       'src/pages/AdminInventory.tsx'
