@@ -1,3 +1,6 @@
+packages:
+  - '.'
+
 overrides:
   brace-expansion: '>=5.0.12'
   axios: '>=1.20.0'
